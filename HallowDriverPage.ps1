@@ -142,7 +142,7 @@ function Start-SelfUpdateCheck([switch]$Quiet) {
         $s = Get-Settings; $s.LastUpdateCheck = (Get-Date).ToString('o'); Save-Settings $s
         if ($r.Error) { if (-not $script:QuietCheck) { Log "Update check: $($r.Error)" }; return }
         if (Test-NewerVersion $r.Version $AppVersion) {
-            $brand2.Text = "TOOLKIT  v$AppVersion  >  v$($r.Version)"; $brand2.ForeColor = $C.Accent
+            $brand2.Text = "v$AppVersion  >  v$($r.Version) available"; $brand2.ForeColor = $C.Accent
             Log "Hallow Toolkit v$($r.Version) is available (you have v$AppVersion)."
             $notes = "$($r.Notes)"; if ($notes.Length -gt 600) { $notes = $notes.Substring(0, 600) + '...' }
             if (Confirm-Action "Hallow Toolkit v$($r.Version) is available (you have v$AppVersion).`n`n$notes`n`nUpdate now? The toolkit restarts; your settings and logs are kept.") { Start-SelfUpdateInstall $r }

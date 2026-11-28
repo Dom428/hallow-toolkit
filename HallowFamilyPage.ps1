@@ -9,14 +9,13 @@ Add-Section $f 'Hallow apps' 'layer-group'
 $famNote = Add-Note $f ''
 $famNote.Height = 36
 
-# a rounded card: the parent's colour outside the corners, panel colour inside, hairline border
+# a rounded card: the parent's colour outside the corners, panel colour inside (v5.19: no border)
 $script:FamilyCardPaint = {
     param($s, $e)
     $g = $e.Graphics
     $g.Clear($(if ($s.Parent) { $s.Parent.BackColor } else { $C.Bg })); $g.SmoothingMode = 'AntiAlias'
-    $rp = New-RoundPath 0 0 ($s.Width - 1) ($s.Height - 1) 12
+    $rp = New-RoundPath 0 0 ($s.Width - 1) ($s.Height - 1) 10
     $br = New-Object System.Drawing.SolidBrush($C.Panel); $g.FillPath($br, $rp); $br.Dispose()
-    $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(70, $C.Grid), 1); $g.DrawPath($pen, $rp); $pen.Dispose()
     $rp.Dispose(); $g.SmoothingMode = 'Default'
 }
 function New-FamilyLabel($Parent, [int]$X, [int]$Y, [int]$W, [int]$H, $Font, $Color) {
@@ -32,7 +31,7 @@ function Set-FamilyButton($B, [string]$Title, [string]$Icon, [bool]$Primary) {
     $script:FamilyBtnLook[$B] = $key
     $B.Text = "$Title`n"
     if ($Primary) { [void]$script:PrimaryButtons.Add($B) } else { [void]$script:PrimaryButtons.Remove($B) }
-    if (Test-IconFont) { $B.Image = Get-Icon $Icon $(if ($Primary) { $C.AccentText } else { $C.Accent }) 18 }
+    if (Test-IconFont) { $B.Image = Get-Icon $Icon $(if ($Primary) { $C.AccentText } else { $C.Muted }) 18 }
     $B.Invalidate()
 }
 $script:FamilyBtnLook = @{}
@@ -45,7 +44,7 @@ foreach ($app in $FamilyApps) {
     $f.Controls.Add($card)
     if (Test-IconFont) {
         $pb = New-Object System.Windows.Forms.PictureBox
-        $pb.Image = Get-Icon $app.Icon $C.Accent 26; $pb.Size = New-Object System.Drawing.Size(26, 26); $pb.Location = New-Object System.Drawing.Point(16, 15); $pb.BackColor = $C.Panel
+        $pb.Image = Get-Icon $app.Icon $C.Text 26; $pb.Size = New-Object System.Drawing.Size(26, 26); $pb.Location = New-Object System.Drawing.Point(16, 15); $pb.BackColor = $C.Panel
         $card.Controls.Add($pb)
     }
     $title = New-FamilyLabel $card 52 13 230 28 (New-Font 12.5 'Bold') $C.Text
@@ -115,7 +114,7 @@ function Update-ModePicker {
     $cur = Get-HallowMode
     $win = $(if ($cur -eq 'system') { $wl = Get-WindowsAppsLight; " Windows is set to $(if ($wl) { 'light' } else { 'dark' }) right now." } else { '' })
     $modeNote.Text = "Light or dark: $($HallowModes[$cur]).$win Every Hallow app switches straight away, unless its own Settings > Look is set to Light or Dark. The toolkit's own: Tools > Theme > Look."
-    foreach ($b in $script:ModeButtons) { $on = ("$($b.AccessibleName)" -eq $cur); $b.Text = $(if ($on) { "$($HallowModes[$b.AccessibleName])  (on)" } else { $HallowModes[$b.AccessibleName] }); $b.FlatAppearance.BorderSize = $(if ($on) { 3 } else { 1 }); $b.FlatAppearance.BorderColor = $(if ($on) { $C.Accent } else { $C.Grid }) }
+    foreach ($b in $script:ModeButtons) { $on = ("$($b.AccessibleName)" -eq $cur); $b.Text = $(if ($on) { "$($HallowModes[$b.AccessibleName])  (on)" } else { $HallowModes[$b.AccessibleName] }); Set-PillState $b $on }
 }
 function Set-ModeFromPicker([string]$Mode) {
     try { Set-HallowMode $Mode } catch { Log "Could not save light / dark: $($_.Exception.Message)"; return }
@@ -128,7 +127,7 @@ foreach ($k in @($HallowModes.Keys)) {
     $b.UseMnemonic = $false; $b.FlatStyle = 'Flat'; $b.Size = New-Object System.Drawing.Size($(if ($k -eq 'system') { 170 } else { 110 }), 36); $b.Margin = New-Object System.Windows.Forms.Padding(0, 0, 6, 8)
     $b.Font = New-Font 9; $b.Cursor = [System.Windows.Forms.Cursors]::Hand; $b.AccessibleName = $k
     $b.BackColor = $C.Panel; $b.ForeColor = $C.Text; $b.FlatAppearance.MouseOverBackColor = $C.PanelHi
-    if (Test-IconFont) { $b.Image = Get-Icon @{ light = 'sun'; dark = 'moon'; system = 'desktop' }[$k] $C.Accent 16; $b.ImageAlign = 'MiddleLeft'; $b.TextImageRelation = 'ImageBeforeText'; $b.Padding = New-Object System.Windows.Forms.Padding(8, 0, 4, 0) }
+    if (Test-IconFont) { $b.Image = Get-Icon @{ light = 'sun'; dark = 'moon'; system = 'desktop' }[$k] $C.Muted 16; $b.ImageAlign = 'MiddleLeft'; $b.TextImageRelation = 'ImageBeforeText'; $b.Padding = New-Object System.Windows.Forms.Padding(8, 0, 4, 0) }
     $b.Add_Click({ Set-ModeFromPicker "$($this.AccessibleName)" })
     $f.Controls.Add($b); $script:ModeButtons += $b
 }
@@ -200,7 +199,7 @@ function Update-FamilyCards {
             if (-not $s.Installed) { $k.Ver.Text = 'Not in Chrome, Edge, Brave or Opera' + $(if ($l) { " - newest is $l" } else { '' }) + ' (Firefox: temporary add-on)'; $k.Ver.ForeColor = $C.Muted }
             elseif ($s.Update) { $k.Ver.Text = "Version $v - $l is out: unzip it over the same folder, then reload"; $k.Ver.ForeColor = $C.Warn }
             else { $k.Ver.Text = "Version $v" + $(if ($l) { ' - up to date' } else { '' }); $k.Ver.ForeColor = $C.Text }
-            Set-FamilyButton $k.Main 'Install steps' 'book' (-not $s.Update)
+            Set-FamilyButton $k.Main 'Install steps' 'book' $false   # v5.19: only an update to get is filled with the accent
             Set-FamilyButton $k.Update $(if ($s.Installed) { 'Get update' } else { 'Download' }) 'download' $true
             $k.Update.Visible = (-not $s.Installed -or $s.Update); $k.Page.Left = $(if ($k.Update.Visible) { 280 } else { 148 })
             continue
@@ -214,7 +213,7 @@ function Update-FamilyCards {
         if (-not $s.Installed) { $k.Ver.Text = $(if ($l) { "Newest version: $l" } else { 'Not on this PC yet' }); $k.Ver.ForeColor = $C.Muted }
         elseif ($s.Update) { $k.Ver.Text = "Version $v - $l is out"; $k.Ver.ForeColor = $C.Warn }
         else { $k.Ver.Text = "Version $v" + $(if ($l) { ' - up to date' } else { '' }); $k.Ver.ForeColor = $C.Text }
-        if ($s.Installed) { Set-FamilyButton $k.Main 'Open' 'play' (-not $s.Update) } else { Set-FamilyButton $k.Main 'Install' 'download' $true }
+        if ($s.Installed) { Set-FamilyButton $k.Main 'Open' 'play' $false } else { Set-FamilyButton $k.Main 'Install' 'download' $false }   # v5.19: accent only on Update
         Set-FamilyButton $k.Update 'Update' 'arrows-rotate' $true
         $k.Update.Visible = $s.Update; $k.Page.Left = $(if ($s.Update) { 280 } else { 148 })
     }

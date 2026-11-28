@@ -9,6 +9,13 @@ HOW TO INSTALL
 If Windows shows "Windows protected your PC", click "More info" > "Run anyway".
 It's plain PowerShell - you can open any .ps1 file in Notepad to see exactly what it does.
 
+WHAT'S NEW IN 5.19
+- A cleaner, calmer look matching Hallow Hub 2.28: the pages are text tabs along the top (the
+  ones that don't fit a narrow window are under MORE), quiet cards without outlines, small grey
+  section labels, one accent button per page, slim scroll bars, and a slim status bar at the
+  bottom that shows what is running in the background and whether the toolkit has admin.
+  Light and dark both. Every tool, tweak and setting does exactly what it did before.
+
 WHAT'S NEW IN 5.18
 - Hallow Terminal: your own PowerShell and Command Prompt in the Hallow look. Hallow tab >
   Hallow Terminal > Install adds "Hallow PowerShell" and "Hallow Command Prompt" to Windows

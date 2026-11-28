@@ -32,8 +32,8 @@ function Set-TerminalPrimary($B, [bool]$On) {
     if ($script:PrimaryButtons.Contains($B) -eq $On) { return }
     if ($On) { [void]$script:PrimaryButtons.Add($B) } else { [void]$script:PrimaryButtons.Remove($B) }
     $icon = @{ $script:TermInstall = 'download'; $script:TermUpdate = 'arrows-rotate' }[$B]
-    if ($icon -and (Test-IconFont)) { $B.Image = Get-Icon $icon $(if ($On) { $C.AccentText } else { $C.Accent }) 20 }
-    $B.Font = New-Font 9.5 $(if ($On) { 'Bold' } else { 'Regular' }); $B.Invalidate()
+    if ($icon -and (Test-IconFont)) { $B.Image = Get-Icon $icon $(if ($On) { $C.AccentText } else { $C.Muted }) 20 }
+    $B.Invalidate()
 }
 function Update-TerminalSection([switch]$AutoRefresh) {
     $st = Get-HallowTerminalState
