@@ -15,7 +15,7 @@ $FamilyApps = @(
     [pscustomobject]@{ Name = 'Remote';  Icon = 'mobile-screen';   Desc = 'Your phone as a remote for Mixer, Hub and the toolkit' }
     [pscustomobject]@{ Name = 'Clips';   Icon = 'film';            Desc = 'Instant replay: Ctrl+Alt+S saves the last moments of your game' }
     [pscustomobject]@{ Name = 'Keys';    Icon = 'key';             Desc = 'Password manager that stays on your PC, with your phone as a key' }
-    [pscustomobject]@{ Name = 'Guard';   Icon = 'shield-halved';   Desc = 'Safety center on top of Microsoft Defender: scans, score and tips' }
+    [pscustomobject]@{ Name = 'Guard';   Icon = 'shield-halved';   Desc = 'Safety center with built-in protection: scans, score and tips' }
     [pscustomobject]@{ Name = 'Assist';  Icon = 'handshake-angle'; Desc = 'Remote help: let a friend see and fix your PC, only when you say so' }
     [pscustomobject]@{ Name = 'Shield';  Icon = 'puzzle-piece';    Desc = 'Browser extension: blocks ads, trackers, YouTube ads and cookie banners'; Kind = 'Extension' }
 )
@@ -288,7 +288,7 @@ $FamilyLinkCheckWork = {
         if ($a -eq 'Guard' -and $sj -and $sj.PSObject.Properties.Name -contains 'score' -and $null -ne $sj.score) {
             # v5.15: Guard's safety score (Guard itself works out what to fix; the toolkit only shows it)
             $sc = [int]$sj.score; $lab = "$($sj.scoreLabel)"
-            $txt = "Safety score $sc$(if ($lab) { " - $lab" })$(if ($sj.threats) { ", $($sj.threats) threat(s) in Defender's history" })"
+            $txt = "Safety score $sc$(if ($lab) { " - $lab" })$(if ($sj.threats) { ", $($sj.threats) threat(s) in the protection history" })"
             if ($sc -ge 80) { Add-Line $a 'Safety' 'good' $txt $null } elseif ($sc -ge 50) { Add-Line $a 'Safety' 'warn' "$txt - open Guard to see what to fix" 'open' } else { Add-Line $a 'Safety' 'bad' "$txt - open Guard to see what to fix" 'open' }
         }
         if ($a -eq 'Assist' -and $sj) {

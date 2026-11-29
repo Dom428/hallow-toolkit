@@ -16,7 +16,7 @@ function Get-AppCatalogRows {
 
 # Background: which winget ids are installed and which have updates. Returns @{ Installed; Names; Updates; Error }.
 $AppStateWork = {
-    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { return @{ Error = 'winget is not installed (get "App Installer" from the Microsoft Store).' } }
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { return @{ Error = 'The Windows app installer is missing (get "App Installer" from the Microsoft Store).' } }
     [Console]::OutputEncoding = [Text.Encoding]::UTF8
     $tmp = Join-Path $env:TEMP ("hallow-apps-{0}.json" -f [guid]::NewGuid().ToString('N').Substring(0, 6))
     $null = winget export -o $tmp --source winget --accept-source-agreements --disable-interactivity 2>&1

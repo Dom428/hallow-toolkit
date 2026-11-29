@@ -54,7 +54,7 @@ function Show-AppList {
         if (-not $show) { continue }
         $li = New-Object System.Windows.Forms.ListViewItem($r.Name)
         foreach ($v in $r.Category, $status, $r.Note) { [void]$li.SubItems.Add("$v") }
-        $li.Tag = $r; $li.ToolTipText = "winget id: $($r.Id)$(if ($r.Ninite) { '  |  also on Ninite' })"
+        $li.Tag = $r; $li.ToolTipText = "App id: $($r.Id)$(if ($r.Ninite) { '  |  also on Ninite' })"
         $li.ForeColor = switch ($status) { 'Installed' { $C.Good } 'Update available' { $C.Warn } default { $C.Text } }
         $li.Checked = $script:AppTicked.Contains($r.Id)
         [void]$catalogList.Items.Add($li)
@@ -140,7 +140,7 @@ Add-Tool $f 'Tick my apps' 'Ready to install on a new PC' {
     $appFilter.SelectedItem = 'My apps'; Show-AppList; Log "Ticked your $($mine.Count) app(s). Click Install ticked."
 } -Width 210 -Icon 'list-check' | Out-Null
 
-Add-Section $f 'Search every app in winget' 'magnifying-glass'
+Add-Section $f 'Search every app in the catalog' 'magnifying-glass'
 $appSearch = New-Object System.Windows.Forms.TextBox
 $appSearch.Width = 430; $appSearch.Font = New-Font 11; $appSearch.BackColor = $C.Panel; $appSearch.ForeColor = $C.Text; $appSearch.BorderStyle = 'FixedSingle'
 $appSearch.Margin = New-Object System.Windows.Forms.Padding(0, 4, 10, 10)
@@ -165,9 +165,9 @@ Add-Tool $f 'Search' 'Or press Enter' { Start-AppSearch } -Width 160 -Icon 'magn
 Add-Tool $f 'Install ticked results' 'From the search list' {
     Install-AppRows @($srchList.CheckedItems | ForEach-Object { $_.Tag })
 } -Width 230 -Icon 'download' | Out-Null
-$srchList = New-DarkList $f @(@('App', 340), @('winget id', 360), @('Version', 140)) 860 220 $true
+$srchList = New-DarkList $f @(@('App', 340), @('App id', 360), @('Version', 140)) 860 220 $true
 $f.SetFlowBreak($srchList, $true)
-Add-Note $f 'Apps come from winget, the app installer built into Windows. Hover an app to see its winget id and whether Ninite has it too.' | Out-Null
+Add-Note $f 'Apps come from the app installer built into Windows. Hover an app to see its id and whether Ninite has it too.' | Out-Null
 
 Show-AppList
 $script:PageShowHooks['Apps'] = { Update-AppState }

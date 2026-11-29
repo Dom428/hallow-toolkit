@@ -3,7 +3,7 @@
 #>
 
 $AppName = 'Hallow Toolkit'
-$AppVersion = '5.20'
+$AppVersion = '5.20.1'
 $HallowRoot = $PSScriptRoot
 $IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -211,7 +211,7 @@ function Invoke-UnblockWindowsUpdates {
 }
 
 function Invoke-UpdateApps {
-    Log 'Updating all apps with winget in a new window (installers may pop up)...'
+    Log 'Updating all apps in a new window (installers may pop up)...'
     Start-InNewWindow 'Updating apps' 'winget upgrade --all --accept-package-agreements --accept-source-agreements --disable-interactivity'
 }
 
@@ -604,7 +604,7 @@ $SpeedTestWork = {
     $ok = @($tasks | Where-Object Status -eq 'RanToCompletion').Count
     if ($ok -gt 0) { "Upload:    {0,7:N0} Mbit/s   ({1:N0} MB in {2:N1}s)" -f ($ok * $data.Length * 8 / 1e6 / $sw.Elapsed.TotalSeconds), ($ok * $data.Length / 1MB), $sw.Elapsed.TotalSeconds }
     else { 'Upload: failed' }
-    'Speed test server: Cloudflare (speed.cloudflare.com). A VPN, if on, slows this down.'
+    'A VPN, if on, slows this down.'
 }
 
 # ================================================================ STORAGE (background scans return objects)
@@ -833,7 +833,7 @@ function Get-LhmCpuTemp {
     $null
 }
 function Install-Lhm {
-    Log 'Installing LibreHardwareMonitor (free, open source) with winget in a new window...'
+    Log 'Installing LibreHardwareMonitor (free, open source) in a new window...'
     Log 'After it installs: open it once as admin, then Options > tick "Run On Windows Startup" and "Remote Web Server > Run". The Monitor tab will then show CPU temperature.'
     Start-InNewWindow 'Installing LibreHardwareMonitor' 'winget install --id LibreHardwareMonitor.LibreHardwareMonitor -e --accept-package-agreements --accept-source-agreements'
 }

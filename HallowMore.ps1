@@ -251,7 +251,7 @@ $BufferbloatWork = {
     $up = Median (PingFor 8 { for ($i = 0; $i -lt 3; $i++) { (New-Object Net.WebClient).UploadDataTaskAsync('https://speed.cloudflare.com/__up', 'POST', $script:UpData) } })
     $rd = $(if ($null -ne $down) { $down - $idle }); $ru = $(if ($null -ne $up) { $up - $idle })
     $worst = @($rd, $ru | Where-Object { $null -ne $_ } | Sort-Object -Descending)[0]
-    'Lag under load (bufferbloat) - ping to Cloudflare:'
+    'Lag under load (bufferbloat):'
     '  Idle:                {0,4} ms' -f $idle
     '  While downloading:   {0,4} ms   (+{1} ms)  grade {2}' -f $down, $rd, (Grade $rd)
     '  While uploading:     {0,4} ms   (+{1} ms)  grade {2}' -f $up, $ru, (Grade $ru)

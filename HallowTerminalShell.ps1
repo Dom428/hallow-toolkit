@@ -262,7 +262,7 @@ function global:Get-HallowStateLine([string]$App, $s) {
     if (-not $s) { return '' }
     $t = switch ($App) {
         'VPN' {
-            if ($s.connected -eq $true) { "connected to $($s.server)$(if ($s.country) { " ($($s.country))" })$(if ($s.protocol) { ", $($s.protocol)" })" }
+            if ($s.connected -eq $true) { "connected to $($s.server)$(if ($s.country) { " ($($s.country))" })$(if ($s.protocol) { ", $(if ($s.protocol -eq 'NordLynx') { 'fast tunnel' } elseif ($s.protocol -eq 'IKEv2') { 'compatible tunnel' } else { $s.protocol })" })" }
             elseif ($s.connecting -eq $true) { 'connecting' } elseif ($s.paused -eq $true) { 'paused for a game' } else { 'off' }
             if ($s.killSwitch -eq $true) { 'kill switch on' }
         }
@@ -279,7 +279,7 @@ function global:Get-HallowStateLine([string]$App, $s) {
         'Overlay' { if ($s.visible -eq $true) { 'panel showing' } else { 'panel hidden' } }
         'Email' { if ($s.unread -ne $null) { "$($s.unread) unread" } }
         'Financials' { if ($s.locked -eq $true) { 'locked' } elseif ($s.vault -eq $true) { 'unlocked' }; if ([int]$s.billsDueSoon -gt 0) { "$($s.billsDueSoon) bills due soon" } }
-        'Home' { if ($s.connected -eq $true) { 'connected to Home Assistant' } elseif ($s.configured -eq $false) { 'not set up' } else { 'not connected' }; if ([int]$s.alerts -gt 0) { "$($s.alerts) alerts" } }
+        'Home' { if ($s.connected -eq $true) { 'connected to your smart-home hub' } elseif ($s.configured -eq $false) { 'not set up' } else { 'not connected' }; if ([int]$s.alerts -gt 0) { "$($s.alerts) alerts" } }
         'Tasks' { if ($s.game) { "game: $($s.game)" } elseif ($s.cpu -ne $null) { "CPU $([int]$s.cpu)%" } }
         'Browser' { if ($s.tabs -ne $null) { "$($s.tabs) tabs" } }
         'Assist' { if ($s.session -and $s.session -ne 'none') { "session: $($s.session)" } else { 'no session' } }
@@ -321,12 +321,12 @@ function global:Invoke-HallowVpn([string]$What, [string[]]$More) {
     if (-not $st.Running) { Write-HallowLine "Hallow VPN isn't running. Start it with: hallow open vpn" '33'; return 2 }
     if ($What -eq 'on') {
         if ($s.connected -eq $true) { "Already connected to $($s.server)."; return 0 }
-        if ($s.needsUac -and $s.needsUac.connect -eq $true) { Write-HallowLine "This connect uses $(if ($s.nextProtocol) { $s.nextProtocol } else { 'NordLynx' }), which needs Windows to ask you (UAC) - do it from the VPN window: hallow open vpn" '33'; return 3 }
+        if ($s.needsUac -and $s.needsUac.connect -eq $true) { Write-HallowLine "This connect uses the $(if ($s.nextProtocol -eq 'IKEv2') { 'compatible tunnel' } else { 'fast tunnel' }), which needs Windows to ask you (UAC) - do it from the VPN window: hallow open vpn" '33'; return 3 }
         $line = 'connect' + $(if ($More) { ' ' + ($More -join ' ') } else { '' })
         $r = Send-HallowPipe 'VPN' $line
     } elseif ($What -eq 'off') {
         if ($s -and $s.connected -ne $true -and $s.connecting -ne $true) { 'The VPN is already off.'; return 0 }
-        if ($s.needsUac -and $s.needsUac.disconnect -eq $true) { Write-HallowLine 'Disconnecting NordLynx needs Windows to ask you (UAC) - do it from the VPN window: hallow open vpn' '33'; return 3 }
+        if ($s.needsUac -and $s.needsUac.disconnect -eq $true) { Write-HallowLine 'Disconnecting the fast tunnel needs Windows to ask you (UAC) - do it from the VPN window: hallow open vpn' '33'; return 3 }
         $r = Send-HallowPipe 'VPN' 'disconnect'
     } else { Write-HallowLine "Use: hallow vpn on [fastest|gaming|<country>|<server>] | off | status" '33'; return 1 }
     if ($r -like 'ok*') { Write-HallowLine $(if ($What -eq 'on') { 'Connecting... (hallow vpn status shows when it is up)' } else { 'Disconnecting.' }) '32'; return 0 }

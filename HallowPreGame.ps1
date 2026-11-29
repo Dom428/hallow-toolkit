@@ -80,7 +80,7 @@ $PreGameWork = {
         try {
             $rows = @(& ([scriptblock]::Create($Opt.WingetWork)) | Where-Object { $_.Id -and @($Opt.Ignored) -notcontains $_.Id })
             if ($rows.Count) { Add-Line 'apps' 'warn' ("{0} app update(s) available: {1}{2}" -f $rows.Count, (@($rows | Select-Object -First 4 | ForEach-Object Name) -join ', '), $(if ($rows.Count -gt 4) { '...' })) 'updateapps' $null }
-            else { Add-Line 'apps' 'good' 'Apps are up to date (winget)' $null $null }
+            else { Add-Line 'apps' 'good' 'Apps are up to date' $null $null }
         } catch { }
     }
     $out

@@ -130,7 +130,7 @@ $SystemCheckWork = {
 
 # ================================================================ APP UPDATES (winget)
 $WingetListWork = {
-    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { return @{ Error = 'winget is not installed (get "App Installer" from the Microsoft Store).' } }
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { return @{ Error = 'The Windows app installer is missing (get "App Installer" from the Microsoft Store).' } }
     [Console]::OutputEncoding = [Text.Encoding]::UTF8
     $raw = (winget upgrade --accept-source-agreements --disable-interactivity 2>&1 | Out-String)
     $lines = @($raw -split "`n" | ForEach-Object { ($_.TrimEnd("`r") -split "`r")[-1].TrimEnd() })

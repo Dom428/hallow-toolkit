@@ -101,8 +101,8 @@ function Get-SecurityCheck {
     $mp = $null; try { $mp = Get-MpComputerStatus -ErrorAction Stop } catch { }
     if ($other) { New-SecRow 'Antivirus' 'Antivirus' 'OK' "$((@($other.displayName) | Select-Object -Unique) -join ', ') is protecting this PC" }
     elseif ($mp) {
-        if ($mp.RealTimeProtectionEnabled) { New-SecRow 'Antivirus' 'Defender real-time protection' 'OK' 'On' }
-        else { New-SecRow 'Antivirus' 'Defender real-time protection' 'Problem' 'OFF - nothing scans files as they arrive' 'windowsdefender://threat/' }
+        if ($mp.RealTimeProtectionEnabled) { New-SecRow 'Antivirus' 'Real-time protection' 'OK' 'On' }
+        else { New-SecRow 'Antivirus' 'Real-time protection' 'Problem' 'OFF - nothing scans files as they arrive' 'windowsdefender://threat/' }
         $age = $mp.AntivirusSignatureAge
         if ($age -gt 3) { New-SecRow 'Antivirus' 'Virus definitions' 'Problem' "$age days old" 'sigs' }
         else { New-SecRow 'Antivirus' 'Virus definitions' 'OK' $(if ($age -eq 0) { 'Updated today' } else { "$age day(s) old" }) }

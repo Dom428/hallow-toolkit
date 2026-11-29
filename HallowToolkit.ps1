@@ -672,11 +672,11 @@ $script:recycle.Checked = $true; $script:recycle.AutoSize = $true; $script:recyc
 $script:recycle.Margin = New-Object System.Windows.Forms.Padding(4, 20, 0, 0)
 $f.Controls.Add($script:recycle); $f.SetFlowBreak($script:recycle, $true)
 Add-Section $f 'Updates & repair'
-Add-Tool $f 'Update all apps' 'winget upgrade --all (new window)' { Invoke-UpdateApps } | Out-Null
+Add-Tool $f 'Update all apps' 'Every app at once (new window)' { Invoke-UpdateApps } | Out-Null
 Add-Tool $f 'Unblock Windows updates' 'Remove version pin, open Windows Update' { Invoke-UnblockWindowsUpdates } | Out-Null
 Add-Tool $f 'Repair Windows files' 'DISM + SFC (new window, 10-30 min)' { Invoke-RepairWindows } | Out-Null
 Add-Section $f 'App updates (checked each time the toolkit opens)'
-Add-Tool $f 'Check app updates' 'Apps with a newer version (winget)' { Start-AppUpdateCheck } -Primary | Out-Null
+Add-Tool $f 'Check app updates' 'Apps with a newer version' { Start-AppUpdateCheck } -Primary | Out-Null
 Add-Tool $f 'Update ticked apps' 'Silent installs, one at a time' { Install-AppUpdates } | Out-Null
 Add-Tool $f 'Tick all / none' 'Toggle every app in the list' {
     $all = @($appUpList.Items | Where-Object { -not $_.Checked }).Count -gt 0
@@ -1057,7 +1057,7 @@ Add-Note $f 'Moving Steam games to another drive? See "Move Steam games" further
 # ================================================================ PAGE: NETWORK
 $f = Add-Page 'Network' ([char]0x2301) 'Speed, ping, DNS and connection fixes'
 Add-Section $f 'Test'
-Add-Tool $f 'Speed test' 'Download + upload (Cloudflare)' { Start-Background 'Speed test' $SpeedTestWork @() } -Primary | Out-Null
+Add-Tool $f 'Speed test' 'Download + upload' { Start-Background 'Speed test' $SpeedTestWork @() } -Primary | Out-Null
 Add-Tool $f 'Ping test' 'Latency, jitter, packet loss' {
     $gw = $null; $a = Get-MainAdapter
     if ($a) { $gw = ((Get-NetIPConfiguration -InterfaceIndex $a.ifIndex).IPv4DefaultGateway | Select-Object -First 1).NextHop }
@@ -1344,7 +1344,7 @@ $f = Add-Page 'Tools' ([char]0x2692) 'Handy Windows tools in one place'
 Add-Section $f 'Info'
 Add-Tool $f 'Copy my PC specs' 'For Discord, forums, support' { Copy-Specs } -Primary | Out-Null
 Add-Tool $f 'Open log folder' 'Every action is logged' { Start-Process explorer.exe $LogDir } | Out-Null
-Add-Tool $f 'Install CPU temp sensor' 'LibreHardwareMonitor (free, winget)' { Install-Lhm } | Out-Null
+Add-Tool $f 'Install CPU temp sensor' 'LibreHardwareMonitor (free)' { Install-Lhm } | Out-Null
 
 Add-Section $f 'Theme (saved - the window reopens to apply it; Look applies straight away)' 'star'
 function Set-Theme([string]$Key, [string]$Value) {
@@ -1409,6 +1409,13 @@ Update-LookPicker
 Add-Section $f 'Toolkit updates'
 Add-Tool $f 'Check for toolkit updates' 'Get the newest Hallow Toolkit' { Start-SelfUpdateCheck } -Primary | Out-Null
 Add-Tool $f 'Auto update check' 'Checks when the toolkit opens' { Switch-AutoUpdate } -State { [bool](Get-Settings).AutoUpdate } | Out-Null
+Add-Section $f 'About'
+$aboutNote = Add-Note $f ("Hallow Toolkit v$AppVersion - what powers it:`n" +
+    "- App installs and updates (Apps tab, Update all apps, missing game runtimes): winget, the App Installer built into Windows`n" +
+    "- Speed test and lag under load: Cloudflare's speed test servers (speed.cloudflare.com)`n" +
+    "- Phone dashboard: your Tailscale network  -  virus scan, definitions and the security check: Microsoft Defender (Windows Security)`n" +
+    "- CPU temperature: LibreHardwareMonitor (optional, free)  -  icons: Font Awesome Free (CC BY 4.0)")
+$aboutNote.Height = 92   # v5.20.1: the one place that names the parts under the toolkit (everyday text uses Hallow's own names)
 Add-Section $f 'Share your setup (tweaks + Boost list + toolkit and Hallow Mixer settings)'
 Add-Tool $f 'Export my setup' 'Save a file to send to a friend' {
     $d = New-Object System.Windows.Forms.SaveFileDialog

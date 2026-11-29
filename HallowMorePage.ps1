@@ -201,11 +201,11 @@ function Show-SecurityRows($Rows) {
     Log ("Security check: {0}, {1} thing(s) worth a look. Double-click a row to open its setting." -f $(if ($bad) { "$($bad.Count) problem(s)" } else { 'no problems' }), $notes.Count)
 }
 Add-Tool $f 'Check security' 'Read-only, about 5 seconds' { Start-Background 'Security check' $CoreWork @($HallowRoot, 'Get-SecurityCheck') { param($o) Show-SecurityRows $o } } -Primary -Width 210 | Out-Null
-Add-Tool $f 'Quick virus scan' 'Microsoft Defender, in the background' {
-    Start-Background 'Defender quick scan' { try { Start-MpScan -ScanType QuickScan -ErrorAction Stop; 'Quick scan finished - Windows Security shows anything it found.' } catch { "Quick scan could not start: $($_.Exception.Message)" } } @()
+Add-Tool $f 'Quick virus scan' 'Built-in protection, in the background' {
+    Start-Background 'Quick virus scan' { try { Start-MpScan -ScanType QuickScan -ErrorAction Stop; 'Quick scan finished - Windows Security shows anything it found.' } catch { "Quick scan could not start: $($_.Exception.Message)" } } @()
 } -Width 210 | Out-Null
-Add-Tool $f 'Update virus definitions' 'Get the newest Defender definitions' {
-    Start-Background 'Defender definitions update' { try { Update-MpSignature -ErrorAction Stop; 'Virus definitions are up to date.' } catch { "Could not update: $($_.Exception.Message)" } } @()
+Add-Tool $f 'Update virus definitions' 'Get the newest virus definitions' {
+    Start-Background 'Virus definitions update' { try { Update-MpSignature -ErrorAction Stop; 'Virus definitions are up to date.' } catch { "Could not update: $($_.Exception.Message)" } } @()
 } -Width 210 | Out-Null
 $secList = New-DarkList $f @(@('Area', 110), @('Check', 300), @('Status', 70), @('Details', 400)) 880 190 $false
 $secList.ShowItemToolTips = $true; $f.SetFlowBreak($secList, $true)
@@ -213,7 +213,7 @@ $secList.Add_DoubleClick({
     $r = $secList.SelectedItems[0].Tag; if (-not $r) { return }
     switch ($r.Fix) {
         '' { Log "$($r.Check): $($r.Detail)" }
-        'sigs' { Start-Background 'Defender definitions update' { try { Update-MpSignature -ErrorAction Stop; 'Virus definitions are up to date.' } catch { "Could not update: $($_.Exception.Message)" } } @() }
+        'sigs' { Start-Background 'Virus definitions update' { try { Update-MpSignature -ErrorAction Stop; 'Virus definitions are up to date.' } catch { "Could not update: $($_.Exception.Message)" } } @() }
         'scan' { Start-Process 'windowsdefender://threat/'; Log 'Opened Windows Security - click Quick scan, or use the Quick virus scan button.' }
         'startup' { Start-Process 'ms-settings:startupapps'; Log "Opened Startup apps - turn off $($r.Check) there if you don't need it." }
         default { Start-Process $r.Fix; Log "Opened the setting for: $($r.Check)" }
@@ -293,7 +293,7 @@ Add-Tool $f 'Disconnect' 'Forget the webhook link' {
 } -Width 210 -Icon 'link-slash' | Out-Null
 [void]$script:AfterShown.Add({ Update-DiscordNote })
 
-Add-Section $f 'Phone dashboard (over Tailscale)' 'mobile-screen'
+Add-Section $f 'Phone dashboard (over your private network)' 'mobile-screen'
 $dashNote = Add-Note $f ''
 $dashNote.Height = 36
 function Update-DashNote {
