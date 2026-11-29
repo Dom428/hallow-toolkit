@@ -21,8 +21,8 @@ $appCount.AutoSize = $false; $appCount.Width = 540; $appCount.Height = 30; $appC
 $appCount.ForeColor = $C.Muted; $appCount.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 10)
 $f.Controls.Add($appCount); $f.SetFlowBreak($appCount, $true)
 
-$appList = New-DarkList $f @(@('App', 215), @('Group', 150), @('Status', 120), @('Why get it', 355)) 860 330 $true
-$appList.ShowItemToolTips = $true; $f.SetFlowBreak($appList, $true)
+$catalogList = New-DarkList $f @(@('App', 215), @('Group', 150), @('Status', 120), @('Why get it', 355)) 860 330 $true
+$catalogList.ShowItemToolTips = $true; $f.SetFlowBreak($catalogList, $true)
 
 function Get-AppStatus($r) {
     $st = $script:AppState
@@ -39,7 +39,7 @@ function Update-AppTickCount {
 }
 function Show-AppList {
     $script:AppFilling = $true
-    $appList.BeginUpdate(); $appList.Items.Clear()
+    $catalogList.BeginUpdate(); $catalogList.Items.Clear()
     $mine = Get-MyApps; $sel = "$($appFilter.SelectedItem)"
     foreach ($r in $script:AppRows) {
         $status = Get-AppStatus $r
@@ -57,13 +57,13 @@ function Show-AppList {
         $li.Tag = $r; $li.ToolTipText = "winget id: $($r.Id)$(if ($r.Ninite) { '  |  also on Ninite' })"
         $li.ForeColor = switch ($status) { 'Installed' { $C.Good } 'Update available' { $C.Warn } default { $C.Text } }
         $li.Checked = $script:AppTicked.Contains($r.Id)
-        [void]$appList.Items.Add($li)
+        [void]$catalogList.Items.Add($li)
     }
-    $appList.EndUpdate()
+    $catalogList.EndUpdate()
     $script:AppFilling = $false
     Update-AppTickCount
 }
-$appList.Add_ItemChecked({
+$catalogList.Add_ItemChecked({
     param($s, $e)
     if ($script:AppFilling) { return }
     $id = $e.Item.Tag.Id

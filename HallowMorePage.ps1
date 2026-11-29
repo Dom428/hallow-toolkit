@@ -112,7 +112,7 @@ Add-Tool $f 'Block driver updates' 'Keep the drivers you picked' {
 Add-Tool $f 'Update history' 'What installed, what failed and why' {
     Start-Background 'Windows Update history' $WuHistoryWork @() {
         param($o)
-        $wuList.Items.Clear()
+        $wuHistList.Items.Clear()
         $rows = @($o | Where-Object { $_.Title })
         foreach ($r in $rows) {
             $li = New-Object System.Windows.Forms.ListViewItem(('{0:yyyy-MM-dd HH:mm}' -f $r.Date))
@@ -120,14 +120,14 @@ Add-Tool $f 'Update history' 'What installed, what failed and why' {
             $why = $(if ($r.Result -match 'Failed|errors') { $(if ($WuErrors[$r.Code]) { "$($r.Code): $($WuErrors[$r.Code])" } else { "$($r.Code) - search this code, or Tools > Quick fixes > Windows Update reset" }) } else { '' })
             [void]$li.SubItems.Add($why); $li.ToolTipText = "$($r.Title)`n$why"
             $li.ForeColor = $(if ($r.Result -eq 'Failed') { $C.Bad } elseif ($r.Result -match 'errors|Cancelled') { $C.Warn } else { $C.Text })
-            [void]$wuList.Items.Add($li)
+            [void]$wuHistList.Items.Add($li)
         }
         $failed = @($rows | Where-Object Result -eq 'Failed')
         Log ("Windows Update history: {0} updates, {1} failed." -f $rows.Count, $failed.Count)
     }
 } -Width 278 | Out-Null
-$wuList = New-DarkList $f @(@('When', 125), @('Update', 430), @('Result', 110), @('Why it failed', 215)) 880 170 $false
-$wuList.ShowItemToolTips = $true; $f.SetFlowBreak($wuList, $true)
+$wuHistList = New-DarkList $f @(@('When', 125), @('Update', 430), @('Result', 110), @('Why it failed', 215)) 880 170 $false
+$wuHistList.ShowItemToolTips = $true; $f.SetFlowBreak($wuHistList, $true)
 
 # ================================================================ GAMES: move Steam games between drives
 $f = $script:PageFlows['Games']

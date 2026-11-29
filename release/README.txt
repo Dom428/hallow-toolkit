@@ -9,6 +9,12 @@ HOW TO INSTALL
 If Windows shows "Windows protected your PC", click "More info" > "Run anyway".
 It's plain PowerShell - you can open any .ps1 file in Notepad to see exactly what it does.
 
+WHAT'S NEW IN 5.20
+- Fixes the Apps page showing the programs running now instead of the app catalogue, and Gaming's
+  'apps to close' list and close-ticked-apps reading the wrong list once the Apps page had loaded.
+  The same mix-up between the Drivers page's driver updates and the Windows Update history list
+  is fixed too.
+
 WHAT'S NEW IN 5.19
 - A cleaner, calmer look matching Hallow Hub 2.28: the pages are text tabs along the top (the
   ones that don't fit a narrow window are under MORE), quiet cards without outlines, small grey
