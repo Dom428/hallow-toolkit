@@ -9,6 +9,21 @@ HOW TO INSTALL
 If Windows shows "Windows protected your PC", click "More info" > "Run anyway".
 It's plain PowerShell - you can open any .ps1 file in Notepad to see exactly what it does.
 
+WHAT'S NEW IN 5.21
+- Hallow Terminal polish. A third profile, "Hallow PowerShell (Admin)", starts elevated
+  (Windows asks first), and an elevated PowerShell or Command Prompt shows a red "admin" in
+  its prompt. Every Hallow tab is in your accent; acrylic is off unless you turn on the new
+  Acrylic switch (dark look only).
+- New commands: hallow apps (every Hallow app at a glance from its status file - running or
+  not, version and counts only, nothing private), hallow logs <app> (opens its log folder;
+  hallow logs toolkit for the toolkit's) and hallow nas (opens Hallow NAS when it's
+  installed). Tab completes them.
+- Use in my PowerShell (Hallow tab): adds ONE marked line at the end of your own PowerShell
+  profile (and PowerShell 7's, if you have it) so your normal PowerShell windows get the Hallow
+  prompt too. It asks first and keeps a copy of the file in the toolkit's backups folder;
+  click it again to take the line out - the rest of the file stays exactly as it was.
+- Remove profiles takes out everything Hallow Terminal added, that line included. Your
+  Windows Terminal settings.json is still never changed.
 WHAT'S NEW IN 5.20
 - Fixes the Apps page showing the programs running now instead of the app catalogue, and Gaming's
   'apps to close' list and close-ticked-apps reading the wrong list once the Apps page had loaded.

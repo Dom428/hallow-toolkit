@@ -9,18 +9,25 @@
   prints keys, tokens, addresses or anything private.
   Speed: every prompt stays far under 30 ms - files are re-read only when they change, games are looked up every 5 s,
   `git status` runs on a background thread (the prompt redraws itself when the answer differs) and is skipped in huge repos.
+  5.21: a red "admin" marker in an elevated window ("Hallow PowerShell (Admin)"), `hallow apps` (counts only, from the
+  status files - nothing is asked over a pipe), `hallow logs <app>`, `hallow nas`; and -Quiet for the one line Hallow
+  Toolkit can add to your own PowerShell profile when you ask it to:
+      if (Test-Path "...\hallow-prompt.ps1") { . "...\hallow-prompt.ps1" -Quiet }  # Hallow Toolkit: Hallow prompt
+  (-Quiet: just the prompt and `hallow` - no banner, and the window's title and colours are left as they are).
   Tests only: HALLOW_TERMINAL_APPDATA / HALLOW_TERMINAL_LOCALAPPDATA (data and Programs folders), HALLOW_TERMINAL_PIPE
-  (pipe prefix), HALLOW_PROMPT_GIT (git to run), HALLOW_TERMINAL_GAMES (process names), HALLOW_TERMINAL_LOOK (light|dark).
+  (pipe prefix), HALLOW_PROMPT_GIT (git to run), HALLOW_TERMINAL_GAMES (process names), HALLOW_TERMINAL_LOOK (light|dark),
+  HALLOW_TERMINAL_NOOPEN (print what would be started or opened instead of starting it), HALLOW_TERMINAL_ADMIN (1|0).
 #>
-param([switch]$Cli, [Parameter(ValueFromRemainingArguments = $true)][string[]]$CliArgs)
+param([switch]$Cli, [switch]$Quiet, [Parameter(ValueFromRemainingArguments = $true)][string[]]$CliArgs)
 
 $global:HallowTerm = @{
-    Version      = '1.0'
+    Version      = '1.1'
     Root         = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)   # the toolkit folder (terminal\..)
     AppData      = $(if ($env:HALLOW_TERMINAL_APPDATA) { $env:HALLOW_TERMINAL_APPDATA } else { $env:APPDATA })
     LocalAppData = $(if ($env:HALLOW_TERMINAL_LOCALAPPDATA) { $env:HALLOW_TERMINAL_LOCALAPPDATA } else { $env:LOCALAPPDATA })
     PipePrefix   = $(if ($env:HALLOW_TERMINAL_PIPE) { $env:HALLOW_TERMINAL_PIPE } else { 'HallowFamily' })
-    Apps         = @('Hub', 'Mixer', 'Vault', 'Overlay', 'Clips', 'Remote', 'Keys', 'Guard', 'Assist', 'Tasks', 'Browser', 'VPN', 'Torrents', 'Gear', 'Financials', 'Home', 'Email', 'Setup')
+    Apps         = @('Hub', 'Mixer', 'Vault', 'Overlay', 'Clips', 'Remote', 'Keys', 'Guard', 'Assist', 'Tasks', 'Browser', 'VPN', 'Torrents', 'Gear', 'Financials', 'Home', 'Email', 'NAS', 'Setup')
+    Admin        = $false       # set once at start (an elevated window shows "admin" in the prompt)
     Games        = [ordered]@{ 'DeltaForceClient-Win64-Shipping' = 'Delta Force'; 'Discovery-d' = 'Discovery' }
     Files        = @{}          # path -> @{ Time = last write; Data = parsed JSON }
     Esc          = [char]27
@@ -187,6 +194,7 @@ function global:Get-HallowPromptText([bool]$Ok, $Code) {
     Update-HallowLook
     $rs = Get-HallowAnsi '0'
     $sb = New-Object Text.StringBuilder
+    if ($T.Admin) { [void]$sb.Append((Get-HallowAnsi '1;31')).Append('admin').Append($rs).Append('  ') }
     [void]$sb.Append((Get-HallowAnsi "1;$($T.Accent)")).Append((Get-HallowShortPath)).Append($rs)
     $gi = Get-HallowGitInfo
     if ($gi) {
@@ -368,13 +376,78 @@ function global:Invoke-HallowOpen([string]$Name) {
     if ($a -eq 'Toolkit') {
         $bat = Join-Path $global:HallowTerm.Root 'Hallow Toolkit.bat'
         if (-not [IO.File]::Exists($bat)) { Write-HallowLine "Can't find Hallow Toolkit next to this terminal." '31'; return 1 }
-        Start-Process -FilePath $bat -WindowStyle Hidden; 'Opening Hallow Toolkit (Windows asks for admin).'; return 0
+        Start-HallowThing $bat -Hidden; 'Opening Hallow Toolkit (Windows asks for admin).'; return 0
     }
     $r = Send-HallowPipe $a 'open'
     if ($r -like 'ok*') { "Hallow $a is in front."; return 0 }
     $exe = Get-HallowExe $a
     if (-not [IO.File]::Exists($exe)) { Write-HallowLine "Hallow $a isn't installed - hallow update shows what is." '33'; return 2 }
-    Start-Process -FilePath $exe; "Starting Hallow $a."; 0
+    Start-HallowThing $exe; "Starting Hallow $a."; 0
+}
+# starts a program or opens a folder (HALLOW_TERMINAL_NOOPEN: only says what it would start - tests)
+function global:Start-HallowThing([string]$Path, [switch]$Hidden) {
+    if ($env:HALLOW_TERMINAL_NOOPEN) { Write-Output "(would open $Path)"; return }
+    if ($Hidden) { Start-Process -FilePath $Path -WindowStyle Hidden } else { Start-Process -FilePath $Path }
+}
+# 5.21: one line per app from its status.json - counts and on / off only (no names, servers, devices or games)
+function global:Get-HallowCountsLine([string]$App, $s) {
+    if (-not $s) { return '' }
+    $n = { param($v) if ($v -eq $null) { 0 } else { [int]$v } }
+    $t = switch ($App) {
+        'VPN' { if ($s.connected -eq $true) { 'connected' } elseif ($s.connecting -eq $true) { 'connecting' } elseif ($s.paused -eq $true) { 'paused for a game' } else { 'off' }; if ($s.killSwitch -eq $true) { 'kill switch on' } }
+        'Torrents' { "$(& $n $s.active) active, $(& $n $s.paused) paused, $(& $n $s.seeding) seeding" }
+        'Gear' { $d = @($s.devices | Where-Object { $_ }); $low = $(if ($s.lowAt) { [int]$s.lowAt } else { 20 }); $l = @($d | Where-Object { $_.battery -ne $null -and [int]$_.battery -le $low }).Count; "$($d.Count) device$(if ($d.Count -ne 1) { 's' })$(if ($l) { ", $l low" })" }
+        'Guard' { if ($s.score -ne $null) { "score $([int]$s.score)" }; if ($s.scanning -eq $true) { 'scanning' } }
+        'Clips' { if ($s.recording -eq $true) { 'recording' } else { 'not recording' } }
+        'Hub' { $g = @($s.playing | Where-Object { $_ }).Count; if ($g) { "$g game$(if ($g -ne 1) { 's' }) running" } }
+        'Vault' { $g = @($s.games | Where-Object { $_ }).Count; "$g game$(if ($g -ne 1) { 's' })$(if ($s.busy -eq $true) { ', backing up' })" }
+        'Overlay' { if ($s.visible -eq $true) { 'panel showing' } else { 'panel hidden' } }
+        'Email' { if ($s.unread -ne $null) { "$([int]$s.unread) unread" } }
+        'Financials' { if ($s.locked -eq $true) { 'locked' } elseif ($s.vault -eq $true) { 'unlocked' }; if ((& $n $s.billsDueSoon) -gt 0) { "$([int]$s.billsDueSoon) bills due soon" } }
+        'Home' { if ($s.connected -eq $true) { 'connected' } elseif ($s.configured -eq $false) { 'not set up' } else { 'not connected' }; if ((& $n $s.alerts) -gt 0) { "$([int]$s.alerts) alerts" } }
+        'Tasks' { if ($s.cpu -ne $null) { "CPU $([int]$s.cpu)%" } }
+        'Browser' { if ($s.tabs -ne $null) { "$([int]$s.tabs) tabs" } }
+        'Assist' { if ($s.session -and $s.session -ne 'none') { 'in a session' } else { 'no session' } }
+        default { '' }
+    }
+    $t = @($t | Where-Object { $_ }) -join ', '
+    if ($s.lastCrash) { try { $lc = [datetime]::Parse("$($s.lastCrash)"); if (((Get-Date) - $lc).TotalDays -le 7) { $t = ($t, "crashed $($lc.ToString('ddd HH:mm'))" | Where-Object { $_ }) -join ', ' } } catch { } }
+    $t
+}
+# `hallow apps`: every installed Hallow app from its status.json (no pipe is asked - quick, and works with the apps closed)
+function global:Invoke-HallowApps {
+    $T = $global:HallowTerm; $u = $T.Color
+    $inst = 0; $run = 0; $crash = 0
+    foreach ($a in $T.Apps) {
+        if (-not [IO.File]::Exists((Get-HallowExe $a))) { continue }
+        $inst++
+        $s = Read-HallowStatus $a
+        $up = $(if ($a -eq 'Setup') { $null } else { Test-HallowPipe $a })   # the pipe is only looked for, never opened
+        if ($up) { $run++ }
+        $line = $(if ($a -eq 'Setup') { 'hallow update uses it' } elseif ($s) { Get-HallowCountsLine $a $s } else { 'no status file yet' })
+        if ($line -match 'crashed') { $crash++ }
+        $dot = if ($up -eq $true) { Write-HallowLine $(if ($u) { [string][char]0x25CF } else { '+' }) '32' } elseif ($up -eq $false) { Write-HallowLine $(if ($u) { [string][char]0x25CB } else { '-' }) '90' } else { ' ' }
+        $ver = $(if ($s -and $s.version) { "$($s.version)" } else { Get-HallowAppVersion $a $null })
+        '{0} {1,-11} {2,-9} {3}  {4}' -f $dot, $a, $ver, $(if ($up -eq $true) { Write-HallowLine 'running    ' '32' } elseif ($up -eq $false) { Write-HallowLine 'not running' '90' } else { '           ' }), $line
+    }
+    if (-not $inst) { Write-HallowLine 'No Hallow apps are installed yet - Hallow Setup or the Hallow tab in Hallow Toolkit installs them.' '90'; return 0 }
+    ''
+    Write-HallowLine ("$inst installed, $run running$(if ($crash) { ", $crash crashed this week" })  -  hallow status asks the running apps for more") '90'
+    0
+}
+# `hallow logs <app>`: the app's log folder in File Explorer (its logs folder, else its data folder, where its .log and
+# crash files are); `hallow logs toolkit` = the toolkit's logs
+function global:Invoke-HallowLogs([string]$Name) {
+    $a = Resolve-HallowAppName $Name
+    if (-not $a) { Write-HallowLine "Which app? hallow logs <$((@($global:HallowTerm.Apps) + 'Toolkit') -join '|')>" '33'; return 1 }
+    if ($a -eq 'Toolkit') { $dirs = @(Join-Path $global:HallowTerm.Root 'logs') } else { $d = Get-HallowDataDir $a; $dirs = @((Join-Path $d 'logs'), $d) }
+    foreach ($d in $dirs) { if ([IO.Directory]::Exists($d)) { Start-HallowThing $d; "Opening $d"; return 0 } }
+    Write-HallowLine "Hallow $a has no log folder on this PC yet$(if ($a -ne 'Toolkit' -and -not [IO.File]::Exists((Get-HallowExe $a))) { ' (it isn''t installed)' })." '33'; 2
+}
+# `hallow nas`: Hallow NAS when it is installed (in front if it runs, else started)
+function global:Invoke-HallowNas {
+    if (-not [IO.File]::Exists((Get-HallowExe 'NAS')) -and -not (Test-HallowPipe 'NAS')) { Write-HallowLine "Hallow NAS isn't installed on this PC." '33'; return 2 }
+    Invoke-HallowOpen 'NAS'
 }
 function global:Invoke-HallowUpdate([string]$Name) {
     $exe = Get-HallowExe 'Setup'
@@ -409,12 +482,15 @@ function global:Get-HallowHelp {
     @"
 $(Write-HallowLine 'hallow' "1;$($global:HallowTerm.Accent)") - the Hallow apps from the terminal
 
+  hallow apps                   the Hallow apps at a glance: running or not, version, counts (quick)
   hallow status                 every Hallow app on this PC: running or not, version, what it's doing
   hallow vpn on [target]        connect Hallow VPN (target: fastest, gaming, a country code or a server)
   hallow vpn off | status       disconnect / show the connection
   hallow torrents pause|resume  pause or resume every torrent (status: counts and speed)
   hallow gear                   batteries of your mouse, headset and other gear (Hallow Gear)
   hallow open <app>             bring an app to the front, or start it (Tab completes the names)
+  hallow logs <app>             open the app's log folder (hallow logs toolkit: the toolkit's)
+  hallow nas                    open Hallow NAS, when it is installed
   hallow update [app]           newest versions from GitHub (Hallow Setup); with an app: update it
   hallow help                   this list
 
@@ -426,7 +502,10 @@ function global:hallow {
     param([Parameter(Position = 0)][string]$Command, [Parameter(Position = 1)][string]$Target, [Parameter(Position = 2, ValueFromRemainingArguments = $true)][string[]]$Rest)
     $code = switch ("$Command".ToLower()) {
         { $_ -in '', 'help', '-h', '--help', '/?' } { Get-HallowHelp; 0; break }
+        'apps' { Invoke-HallowApps; break }
         'status' { Invoke-HallowStatus; break }
+        'logs' { Invoke-HallowLogs $Target; break }
+        'nas' { Invoke-HallowNas; break }
         'vpn' { Invoke-HallowVpn "$Target".ToLower() $Rest; break }
         'torrents' { Invoke-HallowTorrents "$Target".ToLower(); break }
         'gear' { Invoke-HallowGear; break }
@@ -440,14 +519,14 @@ function global:hallow {
 }
 Register-ArgumentCompleter -CommandName hallow -ParameterName Command -ScriptBlock {
     param($cmd, $param, $word)
-    'status', 'vpn', 'torrents', 'gear', 'open', 'update', 'help' | Where-Object { $_ -like "$word*" } | ForEach-Object { New-Object System.Management.Automation.CompletionResult $_, $_, 'ParameterValue', $_ }
+    'apps', 'status', 'vpn', 'torrents', 'gear', 'open', 'logs', 'nas', 'update', 'help' | Where-Object { $_ -like "$word*" } | ForEach-Object { New-Object System.Management.Automation.CompletionResult $_, $_, 'ParameterValue', $_ }
 }
 Register-ArgumentCompleter -CommandName hallow -ParameterName Target -ScriptBlock {
     param($cmd, $param, $word, $ast, $bound)
     $list = switch ("$($bound['Command'])".ToLower()) {
         'vpn' { 'on', 'off', 'status' }
         'torrents' { 'pause', 'resume', 'status' }
-        'open' { @($global:HallowTerm.Apps) + 'Toolkit' | ForEach-Object { $_.ToLower() } }
+        { $_ -in 'open', 'logs' } { @($global:HallowTerm.Apps) + 'Toolkit' | ForEach-Object { $_.ToLower() } }
         'update' { @($global:HallowTerm.Apps | Where-Object { $_ -ne 'Setup' }) + 'Toolkit', 'Shield' | ForEach-Object { $_.ToLower() } }
         default { @() }
     }
@@ -463,11 +542,15 @@ if ($Cli) {   # called from Hallow Command Prompt (or a script): run one hallow 
 
 $global:HallowTerm.Git = $(if ($env:HALLOW_PROMPT_GIT) { $env:HALLOW_PROMPT_GIT } elseif ($env:HALLOW_PROMPT_NOGIT) { $null } else { $g = Get-Command git.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1; if ($g) { $g.Source } })
 $null = '{}' | ConvertFrom-Json   # loads the JSON reader now, not in the first prompt
-try {   # errors and warnings on the window's own background (not a black band in the light scheme)
-    $bgc = $Host.UI.RawUI.BackgroundColor
-    foreach ($k in 'ErrorBackgroundColor', 'WarningBackgroundColor', 'DebugBackgroundColor', 'VerboseBackgroundColor', 'ProgressBackgroundColor') { $Host.PrivateData.$k = $bgc }
-    $Host.UI.RawUI.WindowTitle = 'Hallow PowerShell'
-} catch { }
+# 5.21: elevated? (once - the prompt only reads the flag)
+$global:HallowTerm.Admin = $(if ($env:HALLOW_TERMINAL_ADMIN -in '0', '1') { $env:HALLOW_TERMINAL_ADMIN -eq '1' } else { try { ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) } catch { $false } })
+if (-not $Quiet) {   # in your own profile (-Quiet) the window's colours and title stay yours
+    try {   # errors and warnings on the window's own background (not a black band in the light scheme)
+        $bgc = $Host.UI.RawUI.BackgroundColor
+        foreach ($k in 'ErrorBackgroundColor', 'WarningBackgroundColor', 'DebugBackgroundColor', 'VerboseBackgroundColor', 'ProgressBackgroundColor') { $Host.PrivateData.$k = $bgc }
+        $Host.UI.RawUI.WindowTitle = $(if ($global:HallowTerm.Admin) { 'Hallow PowerShell (Admin)' } else { 'Hallow PowerShell' })
+    } catch { }
+}
 Update-HallowLook
 $null = Get-HallowPromptText $true $null; $global:HallowTerm.LastHistory = -1   # warm up (compiles everything now, not in the first prompt)
 function global:prompt {
@@ -487,4 +570,5 @@ $null = Register-EngineEvent -SourceIdentifier PowerShell.OnIdle -SupportEvent -
         if ($T.Shown.Key -eq $key -and $T.Shown.Dirty -ne $T.GitState[$key].Dirty) { [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt() }
     } catch { }
 }
-Write-Host "$(Get-HallowAnsi "1;$($global:HallowTerm.Accent)")Hallow PowerShell$(Get-HallowAnsi '0')$(Get-HallowAnsi '90')  $([char]0x00B7)  type hallow help$(Get-HallowAnsi '0')"
+if ($Quiet) { Remove-Variable -Name Cli, Quiet, CliArgs, bgc -ErrorAction SilentlyContinue; return }   # dot-sourced from your profile: leave no stray variables
+Write-Host "$(Get-HallowAnsi "1;$($global:HallowTerm.Accent)")Hallow PowerShell$(Get-HallowAnsi '0')$(if ($global:HallowTerm.Admin) { "  $(Get-HallowAnsi '1;31')admin$(Get-HallowAnsi '0')" })$(Get-HallowAnsi '90')  $([char]0x00B7)  type hallow help$(Get-HallowAnsi '0')"
