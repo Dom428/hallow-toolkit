@@ -54,16 +54,111 @@ foreach ($app in $FamilyApps) {
     $desc = New-FamilyLabel $card 16 46 394 20 (New-Font 9) $C.Muted
     $desc.Text = $app.Desc
     $ver = New-FamilyLabel $card 16 68 394 20 (New-Font 9) $C.Text
-    $b1 = Add-Tool $card $(if ($app.Kind -eq 'Extension') { 'Install steps' } else { 'Open' }) '' ([scriptblock]::Create("Invoke-FamilyMain '$($app.Name)'")) -Primary -Width 122 -Icon 'play'
+    $b1 = Add-Tool $card $(if ($app.Kind -eq 'Extension') { 'Steps' } else { 'Open' }) '' ([scriptblock]::Create("Invoke-FamilyMain '$($app.Name)'")) -Primary -Width 122 -Icon 'play'
     $b2 = Add-Tool $card 'Update' '' ([scriptblock]::Create("Invoke-FamilyInstall '$($app.Name)'")) -Width 122 -Icon 'arrows-rotate'
     $b3 = Add-Tool $card 'GitHub' '' ([scriptblock]::Create("Start-Process 'https://github.com/$(Get-FamilyRepo $app.Name)'")) -Width 122 -Icon 'arrow-up-right-from-square'
     $x = 16
-    foreach ($b in $b1, $b2, $b3) { $b.Size = New-Object System.Drawing.Size(122, 42); $b.Location = New-Object System.Drawing.Point($x, 94); $x += 132 }
+    foreach ($b in $b1, $b2, $b3) { $b.Size = New-Object System.Drawing.Size(128, 42); $b.Location = New-Object System.Drawing.Point($x, 94); $x += 136 }   # v5.22: 128 wide, so Download / Get update fit
     $tips.SetToolTip($b3, "Source, changes and roadmap of Hallow $($app.Name)")
     if ($app.Kind -eq 'Extension') { $tips.SetToolTip($b1, 'How to add it to Chrome, Edge, Brave, Opera or Firefox (opens its README)'); $tips.SetToolTip($b2, 'Opens the newest release - download the zip for your browser') }
     $script:FamilyCards[$app.Name] = @{ State = $state; Ver = $ver; Main = $b1; Update = $b2; Page = $b3 }
 }
 $f.SetFlowBreak($f.Controls[$f.Controls.Count - 1], $true)
+
+# ---- v5.22: the rest of the Hallow family as compact rows - installed ones first. Rows are slots: each refresh puts the
+# apps (sorted, filtered) into them, so nothing is rebuilt. All / On this PC filter, an empty state when none are installed.
+Add-Section $f 'More Hallow apps' 'layer-group'
+$script:FamilyMoreFilter = $(if ($env:HALLOW_SNAP -and $env:HALLOW_SNAP_FAMILY_FILTER -eq 'installed') { 'installed' } else { 'all' })   # (snapshots can start on On this PC)
+$script:FamilyMorePills = @()
+foreach ($k in 'all', 'installed') {
+    $b = New-Object System.Windows.Forms.Button
+    $b.UseMnemonic = $false; $b.FlatStyle = 'Flat'; $b.Size = New-Object System.Drawing.Size(140, 32); $b.Margin = New-Object System.Windows.Forms.Padding(0, 0, 6, 8)
+    $b.Cursor = [System.Windows.Forms.Cursors]::Hand; $b.AccessibleName = $k; $b.ForeColor = $C.Text
+    $b.Add_Click({ $script:FamilyMoreFilter = "$($this.AccessibleName)"; Update-FamilyMoreRows })
+    $f.Controls.Add($b); $script:FamilyMorePills += $b
+}
+$f.SetFlowBreak($f.Controls[$f.Controls.Count - 1], $true)
+$famMoreEmpty = Add-Note $f 'None of these are on this PC yet. All shows every one - Install puts it on in a minute, for you only (no admin).'
+$famMoreEmpty.Visible = $false
+$script:FamilyRowPaint = {
+    param($s, $e)
+    $g = $e.Graphics
+    $g.Clear($(if ($s.Parent) { $s.Parent.BackColor } else { $C.Bg })); $g.SmoothingMode = 'AntiAlias'
+    $rp = New-RoundPath 0 0 ($s.Width - 1) ($s.Height - 1) 8
+    $br = New-Object System.Drawing.SolidBrush($C.Panel); $g.FillPath($br, $rp); $br.Dispose()
+    $rp.Dispose(); $g.SmoothingMode = 'Default'
+}
+$script:FamilyRows = @()
+for ($i = 0; $i -lt $FamilyMoreApps.Count; $i++) {
+    $row = New-Object System.Windows.Forms.Panel
+    $row.Size = New-Object System.Drawing.Size(860, 56); $row.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 6)
+    $row.BackColor = $C.Panel; $row.Add_Paint($script:FamilyRowPaint)
+    $f.Controls.Add($row); $f.SetFlowBreak($row, $true)
+    $pb = New-Object System.Windows.Forms.PictureBox
+    $pb.Size = New-Object System.Drawing.Size(20, 20); $pb.Location = New-Object System.Drawing.Point(16, 18); $pb.BackColor = $C.Panel
+    $row.Controls.Add($pb)
+    $title = New-FamilyLabel $row 48 8 340 22 (New-Font 10.5 'Bold') $C.Text
+    $desc = New-FamilyLabel $row 48 30 340 18 (New-Font 8.75) $C.Muted
+    $desc.AutoEllipsis = $true
+    $state = New-FamilyLabel $row 392 9 164 20 (New-Font 9 'Bold') $C.Muted
+    $state.TextAlign = 'TopRight'
+    $line = New-FamilyLabel $row 392 30 164 18 (New-Font 8.75) $C.Muted
+    $line.TextAlign = 'TopRight'; $line.AutoEllipsis = $true
+    $bu = Add-Tool $row 'Update' '' ([scriptblock]::Create("Invoke-FamilyRowAction $i 'update'")) -Width 112 -Icon 'arrows-rotate'
+    $bm = Add-Tool $row 'Open' '' ([scriptblock]::Create("Invoke-FamilyRowAction $i 'main'")) -Width 112 -Icon 'play'
+    foreach ($bb in $bu, $bm) { $bb.Size = New-Object System.Drawing.Size(112, 40); $bb.Margin = New-Object System.Windows.Forms.Padding(0) }
+    $bu.Location = New-Object System.Drawing.Point(564, 8); $bm.Location = New-Object System.Drawing.Point(684, 8)
+    # GitHub: a quiet icon-only button
+    $bgh = New-Object System.Windows.Forms.Button
+    $bgh.FlatStyle = 'Flat'; $bgh.FlatAppearance.BorderSize = 0; $bgh.BackColor = $C.Panel; $bgh.FlatAppearance.MouseOverBackColor = $C.PanelHi
+    $bgh.Size = New-Object System.Drawing.Size(48, 40); $bgh.Location = New-Object System.Drawing.Point(804, 8); $bgh.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $bgh.UseMnemonic = $false; $bgh.TabStop = $true; $bgh.AccessibleName = 'GitHub'
+    if (Test-IconFont) { $bgh.Image = Get-Icon 'arrow-up-right-from-square' $C.Muted 16 } else { $bgh.Text = 'GitHub'; $bgh.ForeColor = $C.Muted }
+    $bgh.Tag = $i; $bgh.Add_Click({ Invoke-FamilyRowAction ([int]$this.Tag) 'page' })
+    $row.Controls.Add($bgh)
+    $script:FamilyRows += @{ Row = $row; Icon = $pb; Title = $title; Desc = $desc; State = $state; Line = $line; Update = $bu; Main = $bm; Page = $bgh; App = $null; IconKey = '' }
+}
+$f.SetFlowBreak($f.Controls[$f.Controls.Count - 1], $true)
+function Set-FamilyText($L, [string]$Text) { if ($L.Text -ne $Text) { $L.Text = $Text } }
+function Update-FamilyMoreRows {
+    $all = @(Get-FamilyMoreStatus)
+    $inst = @($all | Where-Object { $_.Installed })
+    $shown = $(if ($script:FamilyMoreFilter -eq 'installed') { $inst } else { $all })
+    foreach ($b in $script:FamilyMorePills) {
+        $on = ("$($b.AccessibleName)" -eq $script:FamilyMoreFilter)
+        Set-FamilyText $b $(if ($b.AccessibleName -eq 'all') { "All ($($all.Count))" } else { "On this PC ($($inst.Count))" })
+        if ("$($b.Tag)" -ne "$on|$($C.Panel.ToArgb())") { $b.Tag = "$on|$($C.Panel.ToArgb())"; Set-PillState $b $on }   # only when it changes (every 2 s otherwise)
+    }
+    $famMoreEmpty.Visible = ($shown.Count -eq 0)
+    for ($i = 0; $i -lt $script:FamilyRows.Count; $i++) {
+        $k = $script:FamilyRows[$i]
+        if ($i -ge $shown.Count) { if ($k.Row.Visible) { $k.Row.Visible = $false }; $k.App = $null; continue }
+        $s = $shown[$i]; $k.App = $s.Name
+        if (-not $k.Row.Visible) { $k.Row.Visible = $true }
+        if ($k.Row.Text -ne $s.Title) { $k.Row.Text = $s.Title }   # not shown (lets snapshots scroll to a row)
+        Set-FamilyText $k.Title $s.Title; Set-FamilyText $k.Desc $s.Desc
+        if ((Test-IconFont) -and $k.IconKey -ne "$($s.Icon)|$($C.Text.ToArgb())") { $k.IconKey = "$($s.Icon)|$($C.Text.ToArgb())"; $k.Icon.Image = Get-Icon $s.Icon $C.Text 20 }
+        $t = Get-FamilyRowText $s
+        $busy = $script:FamilyBusy[$s.Name]
+        Set-FamilyText $k.State $(if ($busy) { $busy } else { $t.State })
+        $k.State.ForeColor = $(if ($busy -or $t.Level -eq 'warn') { $C.Warn } elseif ($t.Level -eq 'good') { $C.Good } else { $C.Muted })
+        Set-FamilyText $k.Line $t.Line
+        if ($s.Installed) { Set-FamilyButton $k.Main 'Open' 'play' $false } else { Set-FamilyButton $k.Main 'Install' 'download' $false }
+        Set-FamilyButton $k.Update 'Update' 'arrows-rotate' $true
+        if ($k.Update.Visible -ne $s.Update) { $k.Update.Visible = $s.Update }
+        $tips.SetToolTip($k.Page, "Source, changes and roadmap of $($s.Title) on GitHub")
+    }
+}
+# a row's button: the app it shows right now (rows are re-sorted as apps get installed)
+function Invoke-FamilyRowAction([int]$Index, [string]$What) {
+    $app = $script:FamilyRows[$Index].App
+    if (-not $app) { return }
+    switch ($What) {
+        'main' { Invoke-FamilyMain $app }
+        'update' { Invoke-FamilyInstall $app }
+        'page' { Start-Process "https://github.com/$(Get-FamilyRepo $app)" }
+    }
+}
 
 # ---- v5.8: one accent colour for every Hallow app (theme.json)
 Add-Section $f 'Hallow accent - one colour for all the Hallow apps' 'star'
@@ -178,7 +273,7 @@ function Show-LinkResults($Lines) {
     }
     Show-CheckRows $linkRows @($rows)
 }function Start-LinkCheck {
-    Start-Background 'Check links' $FamilyLinkCheckWork @([string[]]@($FamilyApps | ForEach-Object Name), (Get-LinkCheckOptions)) {
+    Start-Background 'Check links' $FamilyLinkCheckWork @([string[]]@(Get-FamilyAllNames), (Get-LinkCheckOptions)) {
         param($o)
         $lines = @($o | Where-Object { $_.Level })
         Show-LinkResults $lines
@@ -196,12 +291,12 @@ function Update-FamilyCards {
         if ($s.Kind -eq 'Extension') {   # v5.15: Hallow Shield - a browser extension, found in the browsers' extension lists
             $v = Format-FamilyVersion $s.Version; $l = Format-FamilyVersion $s.Latest
             $k.State.Text = $(if ($s.Installed) { "In $($s.Where)" } else { 'Not found' }); $k.State.ForeColor = $(if ($s.Installed) { $C.Good } else { $C.Muted })
-            if (-not $s.Installed) { $k.Ver.Text = 'Not in Chrome, Edge, Brave or Opera' + $(if ($l) { " - newest is $l" } else { '' }) + ' (Firefox: temporary add-on)'; $k.Ver.ForeColor = $C.Muted }
+            if (-not $s.Installed) { $k.Ver.Text = 'Not in Chrome, Edge, Brave, Opera, Vivaldi or Firefox' + $(if ($l) { " - newest is $l" } else { '' }); $k.Ver.ForeColor = $C.Muted }
             elseif ($s.Update) { $k.Ver.Text = "Version $v - $l is out: unzip it over the same folder, then reload"; $k.Ver.ForeColor = $C.Warn }
             else { $k.Ver.Text = "Version $v" + $(if ($l) { ' - up to date' } else { '' }); $k.Ver.ForeColor = $C.Text }
-            Set-FamilyButton $k.Main 'Install steps' 'book' $false   # v5.19: only an update to get is filled with the accent
+            Set-FamilyButton $k.Main 'Steps' 'book' $false   # v5.19: only an update to get is filled with the accent
             Set-FamilyButton $k.Update $(if ($s.Installed) { 'Get update' } else { 'Download' }) 'download' $true
-            $k.Update.Visible = (-not $s.Installed -or $s.Update); $k.Page.Left = $(if ($k.Update.Visible) { 280 } else { 148 })
+            $k.Update.Visible = (-not $s.Installed -or $s.Update); $k.Page.Left = $(if ($k.Update.Visible) { 288 } else { 152 })
             continue
         }
         $busy = $script:FamilyBusy[$s.Name]
@@ -215,8 +310,9 @@ function Update-FamilyCards {
         else { $k.Ver.Text = "Version $v" + $(if ($l) { ' - up to date' } else { '' }); $k.Ver.ForeColor = $C.Text }
         if ($s.Installed) { Set-FamilyButton $k.Main 'Open' 'play' $false } else { Set-FamilyButton $k.Main 'Install' 'download' $false }   # v5.19: accent only on Update
         Set-FamilyButton $k.Update 'Update' 'arrows-rotate' $true
-        $k.Update.Visible = $s.Update; $k.Page.Left = $(if ($s.Update) { 280 } else { 148 })
+        $k.Update.Visible = $s.Update; $k.Page.Left = $(if ($s.Update) { 288 } else { 152 })
     }
+    Update-FamilyMoreRows   # v5.22
 }
 function Invoke-FamilyMain([string]$App) {
     if (Test-FamilyExtension $App) { Start-Process $ShieldStepsUrl; Log "Opened Hallow $App's install steps: unzip it into a folder of its own, then the browser's Extensions page > Developer mode > Load unpacked."; return }
@@ -247,7 +343,7 @@ $script:FamilyCheck = $null
 function Start-FamilyUpdateCheck {
     if ($script:FamilyCheck -or -not (Test-FamilyCheckDue)) { return }
     $ps = [powershell]::Create()
-    [void]$ps.AddScript($FamilyCheckWork.ToString()).AddArgument([string[]]@($FamilyApps | ForEach-Object Name)).AddArgument($FamilyCacheFile)
+    [void]$ps.AddScript($FamilyCheckWork.ToString()).AddArgument([string[]]@(Get-FamilyCheckNames)).AddArgument($FamilyCacheFile)
     $script:FamilyCheck = @{ PS = $ps; Handle = $ps.BeginInvoke() }
 }
 $famTimer = New-Object System.Windows.Forms.Timer
@@ -269,4 +365,4 @@ $famTimer.Add_Tick({
 })
 $famTimer.Start()
 $form.Add_FormClosing({ $famTimer.Stop() })
-$script:PageShowHooks['Hallow'] = { Update-FamilyCards; Start-FamilyUpdateCheck; if ($env:HALLOW_SNAP) { Show-LinkResults (& $FamilyLinkCheckWork ([string[]]@($FamilyApps | ForEach-Object Name)) (Get-LinkCheckOptions)) } elseif ($StartPage -eq 'Hallow') { Start-LinkCheck } }   # opened from the tray's link alert: check straight away
+$script:PageShowHooks['Hallow'] = { Update-FamilyCards; Start-FamilyUpdateCheck; if ($env:HALLOW_SNAP) { Show-LinkResults (& $FamilyLinkCheckWork ([string[]]@(Get-FamilyAllNames)) (Get-LinkCheckOptions)) } elseif ($StartPage -eq 'Hallow') { Start-LinkCheck } }   # opened from the tray's link alert: check straight away

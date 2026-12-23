@@ -11,7 +11,8 @@
   `git status` runs on a background thread (the prompt redraws itself when the answer differs) and is skipped in huge repos.
   5.21: a red "admin" marker in an elevated window ("Hallow PowerShell (Admin)"), `hallow apps` (counts only, from the
   status files - nothing is asked over a pipe), `hallow logs <app>`, `hallow nas`; and -Quiet for the one line Hallow
-  Toolkit can add to your own PowerShell profile when you ask it to:
+  Toolkit can add to your own PowerShell profile when you ask it to (1.2, toolkit 5.22: every Hallow app, so `hallow apps`,
+  `hallow open`, `hallow logs` and Tab completion know Files, Notes, Calculator, Printer ... too):
       if (Test-Path "...\hallow-prompt.ps1") { . "...\hallow-prompt.ps1" -Quiet }  # Hallow Toolkit: Hallow prompt
   (-Quiet: just the prompt and `hallow` - no banner, and the window's title and colours are left as they are).
   Tests only: HALLOW_TERMINAL_APPDATA / HALLOW_TERMINAL_LOCALAPPDATA (data and Programs folders), HALLOW_TERMINAL_PIPE
@@ -21,12 +22,13 @@
 param([switch]$Cli, [switch]$Quiet, [Parameter(ValueFromRemainingArguments = $true)][string[]]$CliArgs)
 
 $global:HallowTerm = @{
-    Version      = '1.1'
+    Version      = '1.2'
     Root         = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)   # the toolkit folder (terminal\..)
     AppData      = $(if ($env:HALLOW_TERMINAL_APPDATA) { $env:HALLOW_TERMINAL_APPDATA } else { $env:APPDATA })
     LocalAppData = $(if ($env:HALLOW_TERMINAL_LOCALAPPDATA) { $env:HALLOW_TERMINAL_LOCALAPPDATA } else { $env:LOCALAPPDATA })
     PipePrefix   = $(if ($env:HALLOW_TERMINAL_PIPE) { $env:HALLOW_TERMINAL_PIPE } else { 'HallowFamily' })
-    Apps         = @('Hub', 'Mixer', 'Vault', 'Overlay', 'Clips', 'Remote', 'Keys', 'Guard', 'Assist', 'Tasks', 'Browser', 'VPN', 'Torrents', 'Gear', 'Financials', 'Home', 'Email', 'NAS', 'Setup')
+    Apps         = @('Hub', 'Mixer', 'Vault', 'Overlay', 'Clips', 'Remote', 'Keys', 'Guard', 'Assist', 'Tasks', 'Browser', 'VPN', 'Torrents', 'Gear', 'Financials', 'Home', 'Email', 'NAS',
+                     'Messages', 'Files', 'Find', 'Capture', 'Display', 'Net', 'Switch', 'Clock', 'Notes', 'Paint', 'Photos', 'Fonts', 'Calculator', 'Printer', 'Updates', 'Uninstall', 'Doctor', 'Setup')   # 1.2 (toolkit 5.22): the whole family
     Admin        = $false       # set once at start (an elevated window shows "admin" in the prompt)
     Games        = [ordered]@{ 'DeltaForceClient-Win64-Shipping' = 'Delta Force'; 'Discovery-d' = 'Discovery' }
     Files        = @{}          # path -> @{ Time = last write; Data = parsed JSON }

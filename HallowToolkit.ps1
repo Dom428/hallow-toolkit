@@ -372,6 +372,7 @@ $navButtons = New-Object System.Collections.Generic.List[System.Windows.Forms.Bu
 $allButtons = New-Object System.Collections.Generic.List[System.Windows.Forms.Button]
 $script:CurrentPage = ''
 $script:MorePages = @()
+$script:TopRightReserve = 52   # v5.22: the Find button (HallowSearchPage.ps1)
 
 function New-TabButton([string]$Text, $Tag) {
     $b = New-Object System.Windows.Forms.Button
@@ -422,7 +423,7 @@ $moreTab.Add_Click({
 })
 # lays the tabs out left to right; the ones that don't fit go behind MORE (so nothing clips in a narrow window)
 function Update-TabLayout {
-    $x = $script:TabsLeft; $avail = $top.ClientSize.Width - 12
+    $x = $script:TabsLeft; $avail = $top.ClientSize.Width - 12 - $script:TopRightReserve   # v5.22: room for Find on the right
     $script:MorePages = @()
     $n = $navButtons.Count
     for ($i = 0; $i -lt $n; $i++) {
@@ -481,6 +482,7 @@ function Add-Section($Flow, [string]$Text, [string]$Icon) {
     $l = New-Object System.Windows.Forms.Label
     # v5.19: small UPPERCASE semibold label in the muted colour, no icon ($Icon is kept so callers don't change)
     $l.UseMnemonic = $false; $l.Text = $Text.ToUpper(); $l.ForeColor = $C.Muted; $l.Font = New-Font 8.25 'Regular' 'Segoe UI Semibold'
+    $l.AccessibleName = 'hallow-section'; $l.Tag = $Text   # v5.22: Find a tool reads these
     $l.AutoSize = $false; $l.Width = 860; $l.Height = 30; $l.TextAlign = 'BottomLeft'
     $l.Margin = New-Object System.Windows.Forms.Padding(0, $(if ($Flow.Controls.Count) { 14 } else { 0 }), 0, 6)
     if ($Flow.Controls.Count) { $Flow.SetFlowBreak($Flow.Controls[$Flow.Controls.Count - 1], $true) }   # a section starts a new row
@@ -539,6 +541,7 @@ $script:ToolPaint = {
     $g.SmoothingMode = 'AntiAlias'
     $rp = New-RoundPath 0 0 ($w - 1) ($h - 1) 8
     $br = New-Object System.Drawing.SolidBrush($bg); $g.FillPath($br, $rp); $br.Dispose()
+    if ($script:FlashControl -eq $s) { $rp2 = New-RoundPath 1 1 ($w - 3) ($h - 3) 7; $pen = New-Object System.Drawing.Pen($C.Accent, 2); $g.DrawPath($pen, $rp2); $pen.Dispose(); $rp2.Dispose() }   # v5.22: found with Find
     $rp.Dispose(); $g.SmoothingMode = 'Default'
     $x = 14
     if ($s.Image) {
@@ -1488,6 +1491,7 @@ foreach ($l in $launchers) {
 . (Join-Path $PSScriptRoot 'HallowChecksPage.ps1')   # v5.15: driver check + drive health rows (Health)
 . (Join-Path $PSScriptRoot 'HallowTerminalPage.ps1')   # v5.18: Hallow Terminal - the Hallow look for Windows Terminal (Hallow)
 . (Join-Path $PSScriptRoot 'HallowGamerToolsPage.ps1')   # v5.14: input + screen tests (Tools), ping graph + route, DNS undo (Network), refresh rate, shader caches, gaming settings (Gaming), verify files (Games)
+. (Join-Path $PSScriptRoot 'HallowSearchPage.ps1')   # v5.22: Find a tool (Ctrl+F) and tab shortcuts - after every page is built
 
 # ---- v5.16: light / dark applied live. Every control's colours are swapped palette value for palette value
 # (fills map to fills, text to text), icons are redrawn in the new colour, owner-drawn parts read $C when they paint.
@@ -1581,6 +1585,10 @@ if ($env:HALLOW_SNAP) {
     if ($round) { $env:HALLOW_LOOK = $(if ($script:LookLight) { 'dark' } else { 'light' }); [void](Update-ToolkitLook); 1..5 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents() } }
     foreach ($p in @(($env:HALLOW_SNAP_PAGES -split ',') | Where-Object { $_ })) {
         Show-Page $p; 1..5 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents() }
+        if ($env:HALLOW_SNAP_FIND) {   # v5.22: Find a tool open with these words (HALLOW_SNAP_FIND_GO: then go to the first result)
+            Show-FindPanel $env:HALLOW_SNAP_FIND; 1..5 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents() }
+            if ($env:HALLOW_SNAP_FIND_GO -and $script:FindResults.Count) { Invoke-FindResult $script:FindResults[0]; 1..5 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents() } }
+        }
         if ($env:HALLOW_SNAP_SCROLL) {   # scroll to the first control whose text has this in it (to check lower sections)
             $hit = @($script:PageFlows[$p].Controls | Where-Object { "$($_.Text)" -like "*$($env:HALLOW_SNAP_SCROLL)*" })[0]
             if ($hit) { $script:PageFlows[$p].ScrollControlIntoView($hit); 1..5 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents() } }

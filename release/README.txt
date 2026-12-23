@@ -9,6 +9,25 @@ HOW TO INSTALL
 If Windows shows "Windows protected your PC", click "More info" > "Run anyway".
 It's plain PowerShell - you can open any .ps1 file in Notepad to see exactly what it does.
 
+WHAT'S NEW IN 5.22
+- Every Hallow app on the Hallow tab. Under the nine big cards, "More Hallow apps" lists the
+  rest of the family - Browser, VPN, Torrents, Tasks, Email, Messages, Files, Find, Capture,
+  Display, Net, Gear, Switch, Clock, Notes, Paint, Photos, Fonts, Calculator, Printer, Updates,
+  Uninstall, Doctor, Financials, Home and NAS - the ones on this PC first, with Open, Install
+  (for you only, no admin, checksum checked), Update when a newer one is out, and GitHub.
+  All / On this PC switches the list. The update check only asks about the ones you have.
+- Check links covers them too. Apps you open when you need them (Files, Notes, Paint ...) are
+  never called "not running" or nagged to start with Windows; a crash this week still shows.
+- Find a tool: press Ctrl+F (or Ctrl+K, or the magnifier at the top right) and type - every
+  tool, setting, tab and Hallow app is found as you type. Enter takes you there and rings it in
+  your accent for a moment; it never runs anything by itself. Ctrl+1 to Ctrl+9 jump to a tab,
+  Ctrl+PageDown / Ctrl+PageUp go to the next / previous one.
+- Hallow Shield is found in Firefox (signed from addons.mozilla.org, or a temporary add-on -
+  Check links says when that one will be gone after a restart), Opera GX and Vivaldi too.
+- Hallow Terminal: hallow apps, hallow open and hallow logs know every Hallow app (Tab
+  completes them). Click Update on the Hallow tab's Hallow Terminal section to get it.
+- The Hallow Shield card's buttons are no longer cut off.
+
 WHAT'S NEW IN 5.21
 - Hallow Terminal polish. A third profile, "Hallow PowerShell (Admin)", starts elevated
   (Windows asks first), and an elevated PowerShell or Command Prompt shows a red "admin" in

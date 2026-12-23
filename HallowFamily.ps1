@@ -19,6 +19,40 @@ $FamilyApps = @(
     [pscustomobject]@{ Name = 'Assist';  Icon = 'handshake-angle'; Desc = 'Remote help: let a friend see and fix your PC, only when you say so' }
     [pscustomobject]@{ Name = 'Shield';  Icon = 'puzzle-piece';    Desc = 'Browser extension: blocks ads, trackers, YouTube ads and cookie banners'; Kind = 'Extension' }
 )
+# v5.22: the rest of the Hallow family - the same per-user install (Programs\Hallow <App>\Hallow<App>.exe, its own GitHub
+# release) as the apps above, listed as compact rows under "More Hallow apps". Windowed = a normal window you open when you
+# need it (no tray, doesn't start with Windows), so Check links never calls it "not running".
+$FamilyMoreApps = @(
+    [pscustomobject]@{ Name = 'Browser';    Icon = 'globe';             Desc = 'Fast Chromium browser for gamers, Hallow Shield built in'; Windowed = $true }
+    [pscustomobject]@{ Name = 'VPN';        Icon = 'lock';              Desc = 'Game-aware VPN for your NordVPN subscription' }
+    [pscustomobject]@{ Name = 'Torrents';   Icon = 'magnet';            Desc = 'Torrent client that only ever runs over your VPN' }
+    [pscustomobject]@{ Name = 'Tasks';      Icon = 'gauge-high';        Desc = 'A better Task Manager' }
+    [pscustomobject]@{ Name = 'Email';      Icon = 'envelope';          Desc = 'Private desktop email client' }
+    [pscustomobject]@{ Name = 'Messages';   Icon = 'comments';          Desc = 'Your phone''s texts and notifications on the PC' }
+    [pscustomobject]@{ Name = 'Files';      Icon = 'folder-open';       Desc = 'File manager with tabs, dual pane and previews'; Windowed = $true }
+    [pscustomobject]@{ Name = 'Find';       Icon = 'magnifying-glass';  Desc = 'Instant search for files, apps and quick sums' }
+    [pscustomobject]@{ Name = 'Capture';    Icon = 'camera';            Desc = 'Screenshots and a private clipboard history' }
+    [pscustomobject]@{ Name = 'Display';    Icon = 'display';           Desc = 'Brightness for every monitor, per-game profiles' }
+    [pscustomobject]@{ Name = 'Net';        Icon = 'network-wired';     Desc = 'What your connection is really doing' }
+    [pscustomobject]@{ Name = 'Gear';       Icon = 'headphones';        Desc = 'Batteries of your mouse, headset and Bluetooth gear' }
+    [pscustomobject]@{ Name = 'Switch';     Icon = 'window-restore';    Desc = 'A better Alt+Tab with live thumbnails' }
+    [pscustomobject]@{ Name = 'Clock';      Icon = 'clock';             Desc = 'Timers, alarms and reminders that wait for your game' }
+    [pscustomobject]@{ Name = 'Notes';      Icon = 'pen';               Desc = 'Text and code editor with tabs that come back'; Windowed = $true }
+    [pscustomobject]@{ Name = 'Paint';      Icon = 'paintbrush';        Desc = 'Paint with layers, real brushes and selections'; Windowed = $true }
+    [pscustomobject]@{ Name = 'Photos';     Icon = 'image';             Desc = 'Private photo backup from your phone to this PC' }
+    [pscustomobject]@{ Name = 'Fonts';      Icon = 'font';              Desc = 'Font manager with live previews'; Windowed = $true }
+    [pscustomobject]@{ Name = 'Calculator'; Icon = 'calculator';        Desc = 'Calculator that understands units, time and percent' }
+    [pscustomobject]@{ Name = 'Printer';    Icon = 'print';             Desc = 'Ink, scans and print jobs without the maker''s app' }
+    [pscustomobject]@{ Name = 'Updates';    Icon = 'arrows-rotate';     Desc = 'Every app update in one place (winget)' }
+    [pscustomobject]@{ Name = 'Uninstall';  Icon = 'trash-can';         Desc = 'Removes apps completely, leftovers included'; Windowed = $true }
+    [pscustomobject]@{ Name = 'Doctor';     Icon = 'heart-pulse';       Desc = 'Crash and PC-health checkup in plain words'; Windowed = $true }
+    [pscustomobject]@{ Name = 'Financials'; Icon = 'chart-line';        Desc = 'Private personal finance on your PC' }
+    [pscustomobject]@{ Name = 'Home';       Icon = 'house';             Desc = 'Smart-home and pet devices through Home Assistant' }
+    [pscustomobject]@{ Name = 'NAS';        Icon = 'database';          Desc = 'Your NAS''s health and the Hallow services on it' }
+)
+# every Hallow app the toolkit knows (Shield included - Check links finds it in the browsers)
+function Get-FamilyAllNames { @($FamilyApps | ForEach-Object Name) + @($FamilyMoreApps | ForEach-Object Name) }
+function Test-FamilyWindowed([string]$App) { [bool](@($FamilyMoreApps | Where-Object { $_.Name -eq $App -and $_.Windowed }).Count) }
 function Get-FamilyExe([string]$App) { Join-Path $env:LOCALAPPDATA "Programs\Hallow $App\Hallow$App.exe" }
 function Get-FamilyRepo([string]$App) { "Dom428/hallow-$($App.ToLower())" }
 function Test-FamilyExtension([string]$App) { [bool](@($FamilyApps | Where-Object { $_.Name -eq $App -and $_.Kind -eq 'Extension' }).Count) }
@@ -28,18 +62,20 @@ $ShieldStepsUrl = 'https://github.com/Dom428/hallow-shield#install'
 
 # ---- Hallow Shield (v5.15): loaded as an unpacked extension in a Chromium browser? Reads each profile's
 # (Secure) Preferences - extensions loaded from a folder (location 4 = unpacked, 8 = command line) whose manifest.json is
-# named "Hallow Shield". Read-only; nothing else from the browser is looked at or kept. Firefox only loads it as a
-# temporary add-on (gone after a restart), so it isn't looked for there. Self-contained (link check runspace).
+# named "Hallow Shield". Read-only; nothing else from the browser is looked at or kept. Self-contained (link check runspace).
+# v5.22: Opera GX and Vivaldi too, and Firefox: each profile's extensions.json, an add-on named "Hallow Shield" (signed on
+# addons.mozilla.org, or a temporary add-on while Firefox runs - Temporary = $true, it is gone after a restart).
 $ShieldFindWork = {
     param([string]$Local, [string]$Roaming)
     if (-not $Roaming) { $Roaming = [Environment]::GetFolderPath('ApplicationData') }
     $roots = [ordered]@{ 'Chrome' = (Join-Path $Local 'Google\Chrome\User Data'); 'Edge' = (Join-Path $Local 'Microsoft\Edge\User Data')
-        'Brave' = (Join-Path $Local 'BraveSoftware\Brave-Browser\User Data'); 'Opera' = (Join-Path $Roaming 'Opera Software\Opera Stable') }
+        'Brave' = (Join-Path $Local 'BraveSoftware\Brave-Browser\User Data'); 'Opera' = (Join-Path $Roaming 'Opera Software\Opera Stable')
+        'Opera GX' = (Join-Path $Roaming 'Opera Software\Opera GX Stable'); 'Vivaldi' = (Join-Path $Local 'Vivaldi\User Data') }
     $found = @{}
     foreach ($b in @($roots.Keys)) {
         $root = $roots[$b]
         if (-not (Test-Path -LiteralPath $root)) { continue }
-        $profiles = if ($b -eq 'Opera') { @(Get-Item -LiteralPath $root) } else { @(Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq 'Default' -or $_.Name -like 'Profile *' }) }
+        $profiles = if ($b -like 'Opera*') { @(Get-Item -LiteralPath $root) } else { @(Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq 'Default' -or $_.Name -like 'Profile *' }) }
         foreach ($p in $profiles) {
             foreach ($fn in 'Secure Preferences', 'Preferences') {
                 $file = Join-Path $p.FullName $fn
@@ -58,8 +94,25 @@ $ShieldFindWork = {
                     $off = $false
                     if ($v.PSObject.Properties.Name -contains 'disable_reasons' -and $v.disable_reasons) { $off = @($v.disable_reasons | Where-Object { $_ }).Count -gt 0 }
                     if ($v.PSObject.Properties.Name -contains 'state' -and $v.state -eq 0) { $off = $true }
-                    $found[$key] = [pscustomobject]@{ Browser = $b; Profile = $p.Name; Path = "$($v.path)"; Version = "$($m.version)"; Enabled = -not $off }
+                    $found[$key] = [pscustomobject]@{ Browser = $b; Profile = $p.Name; Path = "$($v.path)"; Version = "$($m.version)"; Enabled = -not $off; Temporary = $false }
                 }
+            }
+        }
+    }
+    $ff = Join-Path $Roaming 'Mozilla\Firefox\Profiles'
+    if (Test-Path -LiteralPath $ff) {
+        foreach ($p in @(Get-ChildItem -LiteralPath $ff -Directory -ErrorAction SilentlyContinue)) {
+            $file = Join-Path $p.FullName 'extensions.json'
+            if (-not (Test-Path -LiteralPath $file)) { continue }
+            $j = $null; try { $j = [IO.File]::ReadAllText($file) | ConvertFrom-Json } catch { continue }
+            foreach ($a in @($j.addons | Where-Object { $_ })) {
+                $nm = ''; try { $nm = "$($a.defaultLocale.name)" } catch { }
+                if (-not $nm) { $nm = "$($a.name)" }
+                if ($nm -ne 'Hallow Shield' -or "$($a.type)" -notin '', 'extension') { continue }
+                $pn = $p.Name -replace '^[^.]+\.', ''; if ($pn -match '^default(-release|-esr)?$') { $pn = 'Default' }
+                $key = "Firefox|$($p.Name)"; if ($found.ContainsKey($key)) { continue }
+                $found[$key] = [pscustomobject]@{ Browser = 'Firefox'; Profile = $pn; Path = ''; Version = "$($a.version)"
+                    Enabled = ($a.active -ne $false -and $a.userDisabled -ne $true -and $a.appDisabled -ne $true); Temporary = ("$($a.location)" -eq 'app-temporary') }
             }
         }
     }
@@ -69,7 +122,8 @@ function Find-ShieldInstall([string]$Local = $env:LOCALAPPDATA, [string]$Roaming
 # what every link check (page, tray, snapshots) is given
 function Get-LinkCheckOptions {
     $fc = Get-FamilyCache
-    @{ ToolkitCrashDir = $CrashDir; ShieldFind = $ShieldFindWork.ToString(); ShieldLatest = $(if ($fc -and $fc.latest) { "$($fc.latest.Shield)" } else { '' }) }
+    @{ ToolkitCrashDir = $CrashDir; ShieldFind = $ShieldFindWork.ToString(); ShieldLatest = $(if ($fc -and $fc.latest) { "$($fc.latest.Shield)" } else { '' })
+        Quiet = [string[]]@($FamilyMoreApps | ForEach-Object Name) }   # v5.22
 }
 # "v3.12", "3.12.0.0" -> [version] 3.12.0.0 (so tags and file versions compare); $null when there is no number
 function ConvertTo-FamilyVersion([string]$Text) {
@@ -116,6 +170,8 @@ $FamilyCheckWork = {
         if (-not $tag -and $old -and $old.latest -and $old.latest.$a) { $tag = "$($old.latest.$a)" }
         if ($tag) { $latest[$a] = $tag }
     }
+    # v5.22: apps not asked this time (the More Hallow apps that aren't installed) keep what was known
+    if ($old -and $old.latest) { foreach ($p in $old.latest.PSObject.Properties) { if (-not $latest.Contains($p.Name) -and "$($p.Value)") { $latest[$p.Name] = "$($p.Value)" } } }
     try { [ordered]@{ checked = (Get-Date).ToString('s'); latest = $latest } | ConvertTo-Json -Depth 4 | Set-Content $CacheFile -Encoding UTF8 } catch { }
     $true
 }
@@ -141,6 +197,38 @@ function Get-FamilyStatus {
             Update = [bool]($installed -and $ver -and $latest -and $latest -gt $ver)
         }
     }
+}
+# v5.22: which apps the update check asks GitHub about - the cards above, plus the More Hallow apps that are installed
+# (a dozen or so questions instead of all 36, well inside GitHub's 60 an hour for one PC)
+function Get-FamilyCheckNames([string]$Local = $env:LOCALAPPDATA) {
+    @($FamilyApps | ForEach-Object Name) + @($FamilyMoreApps | Where-Object { Test-Path -LiteralPath (Join-Path $Local "Programs\Hallow $($_.Name)\Hallow$($_.Name).exe") } | ForEach-Object Name)
+}
+# v5.22: one row per More Hallow app, installed ones first (A-Z), then the rest (A-Z). One process list for all of them.
+# $Running (tests): process names to treat as running instead of asking Windows.
+function Get-FamilyMoreStatus([string]$Local = $env:LOCALAPPDATA, $Cache = (Get-FamilyCache), [string[]]$Running) {
+    $procs = @{}
+    if ($PSBoundParameters.ContainsKey('Running')) { foreach ($n in @($Running)) { $procs["$n".ToLower()] = 1 } }
+    else { foreach ($p in @(Get-Process -Name 'Hallow*' -ErrorAction SilentlyContinue)) { $procs[$p.ProcessName.ToLower()] = 1 } }
+    $rows = foreach ($a in $FamilyMoreApps) {
+        $exe = Join-Path $Local "Programs\Hallow $($a.Name)\Hallow$($a.Name).exe"
+        $installed = Test-Path -LiteralPath $exe
+        $ver = $null; if ($installed) { try { $ver = ConvertTo-FamilyVersion ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileVersion) } catch { } }
+        $latest = $null; if ($Cache -and $Cache.latest) { $latest = ConvertTo-FamilyVersion "$($Cache.latest.($a.Name))" }
+        [pscustomobject]@{
+            Name = $a.Name; Title = "Hallow $($a.Name)"; Icon = $a.Icon; Desc = $a.Desc; Exe = $exe; Windowed = [bool]$a.Windowed
+            Installed = $installed; Version = $ver; Latest = $latest; Running = [bool]($installed -and $procs.ContainsKey("hallow$($a.Name)".ToLower()))
+            Update = [bool]($installed -and $ver -and $latest -and $latest -gt $ver)
+        }
+    }
+    @($rows | Sort-Object @{ Expression = { -not $_.Installed } }, Name)
+}
+# the words on a More Hallow apps row: state (Running / Installed / Not installed) and the version line
+function Get-FamilyRowText($Row) {
+    $v = Format-FamilyVersion $Row.Version; $l = Format-FamilyVersion $Row.Latest
+    if (-not $Row.Installed) { return @{ State = 'Not installed'; Level = 'muted'; Line = $(if ($l) { "Newest: $l" } else { '' }) } }
+    $state = $(if ($Row.Running) { 'Running' } elseif ($Row.Windowed) { 'Installed' } else { 'Not running' })
+    $line = $(if ($Row.Update) { "$v - $l is out" } elseif ($v) { "Version $v" } else { '' })
+    @{ State = $state; Level = $(if ($Row.Update) { 'warn' } elseif ($Row.Running) { 'good' } else { 'muted' }); Line = $line }
 }
 
 # ---- install / update (runs in the background when you click Install or Update). Downloads the app's newest
@@ -184,6 +272,7 @@ function Start-FamilyInstaller([string]$App, [string]$Installer) {
 # Self-contained (runs in a background runspace). Secrets are never read into the output: the Mixer key is only sent
 # to Mixer itself. Older app versions that don't know a command give amber, never red.
 # $Opt (tests only): Local, Roaming, RunKey, PipeSuffix, Running (app names treated as running).
+# $Opt.Quiet (v5.22): apps checked more gently - no "Not running", Start with Windows or missing-status lines.
 $FamilyLinkCheckWork = {
     param([string[]]$Apps, $Opt)
     if (-not $Opt) { $Opt = @{} }
@@ -223,7 +312,9 @@ $FamilyLinkCheckWork = {
         else { try { $sh = @(& ([scriptblock]::Create($Opt.ShieldFind)) $local $roam) } catch { } }
         if ($sh.Count) {
             $on = @($sh | Where-Object { $_.Enabled }); $offs = @($sh | Where-Object { -not $_.Enabled })
-            if ($on.Count) { Add-Line 'Shield' 'Browser' 'good' ('Loaded in {0} (v{1})' -f (@($on | ForEach-Object { if ($_.Profile -and $_.Profile -ne 'Default' -and $_.Browser -ne 'Opera') { "$($_.Browser) ($($_.Profile))" } else { $_.Browser } } | Select-Object -Unique) -join ', '), (@($on | ForEach-Object Version | Sort-Object -Descending)[0])) $null }
+            if ($on.Count) { Add-Line 'Shield' 'Browser' 'good' ('Loaded in {0} (v{1})' -f (@($on | ForEach-Object { if ($_.Profile -and $_.Profile -ne 'Default' -and $_.Browser -notlike 'Opera*') { "$($_.Browser) ($($_.Profile))" } else { $_.Browser } } | Select-Object -Unique) -join ', '), (@($on | ForEach-Object Version | Sort-Object -Descending)[0])) $null }
+            # v5.22: Firefox's temporary add-on is gone the next time Firefox starts
+            if (@($on | Where-Object { $_.Temporary }).Count) { Add-Line 'Shield' 'Firefox' 'warn' 'Loaded in Firefox as a temporary add-on - it is gone after Firefox restarts (the signed one from addons.mozilla.org stays)' 'shieldsteps' }
             if ($offs.Count) { Add-Line 'Shield' 'Browser' 'warn' ('Turned off in {0} - switch it back on in the browser''s Extensions page' -f (@($offs | ForEach-Object Browser | Select-Object -Unique) -join ', ')) 'shieldsteps' }
             $lt = $null; if ($Opt.ShieldLatest) { $lt = Ver $Opt.ShieldLatest }
             $have = @($sh | ForEach-Object { Ver $_.Version } | Where-Object { $_ } | Sort-Object -Descending)[0]
@@ -241,12 +332,15 @@ $FamilyLinkCheckWork = {
         $installed[$a] = $true
         $iv = $null; try { $iv = Ver (Get-Item $exe).VersionInfo.FileVersion } catch { }
         $run = Is-Running $a
-        if ($run) { Add-Line $a 'Running' 'good' 'Running' $null } else { Add-Line $a 'Running' 'warn' 'Not running' 'start' }
+        # v5.22: the More Hallow apps ($Opt.Quiet) are opened when you need them - closed is fine and they don't have to
+        # start with Windows, so those lines are left out (an old Run value is still pointed out)
+        $quiet = @($Opt.Quiet) -contains $a
+        if ($run) { Add-Line $a 'Running' 'good' 'Running' $null } elseif (-not $quiet) { Add-Line $a 'Running' 'warn' 'Not running' 'start' }
         # starts with Windows: the app's own HKCU Run value "Hallow<App>" ("<exe>" --tray), the same one its Settings switch writes
         $rv = $null; try { $rv = (Get-ItemProperty -Path $runKey -Name "Hallow$a" -ErrorAction Stop)."Hallow$a" } catch { }
-        if (-not $rv) { Add-Line $a 'Start with Windows' 'warn' "Doesn't start with Windows" 'autostart' }
+        if (-not $rv) { if (-not $quiet) { Add-Line $a 'Start with Windows' 'warn' "Doesn't start with Windows" 'autostart' } }
         elseif ("$rv" -notlike "*$exe*") { Add-Line $a 'Start with Windows' 'warn' 'Starts with Windows from an old location' 'autostart' }
-        else { Add-Line $a 'Start with Windows' 'good' 'Starts with Windows' $null }
+        elseif (-not $quiet) { Add-Line $a 'Start with Windows' 'good' 'Starts with Windows' $null }
         $sf = if ($a -eq 'Clips') { Join-Path $local 'HallowClips\status.json' } else { Join-Path $roam "Hallow$a\status.json" }
         $sj = $null
         if ($run -and (Test-Pipe $a)) { $r2 = Send-Pipe $a 'status'; if ($r2 -like 'ok*') { try { $sj = ($r2 -replace '^ok\s*', '') | ConvertFrom-Json } catch { } } }
@@ -271,7 +365,7 @@ $FamilyLinkCheckWork = {
             try { $u = [datetime]::Parse("$((Get-Content $sf -Raw -Encoding UTF8 | ConvertFrom-Json).updated)"); if ($u -gt $t) { $t = $u } } catch { }
             $age = [int]((Get-Date) - $t).TotalMinutes
             if ($age -le 10) { Add-Line $a 'Status' 'good' 'Status file is fresh' $null } else { Add-Line $a 'Status' 'warn' "Status file last updated $age min ago (fine if nothing changed since)" $null }
-        } elseif ($a -ne 'Mixer') { Add-Line $a 'Status' 'warn' 'No status file - this version is too old, update it' $null }
+        } elseif ($a -ne 'Mixer' -and -not $quiet) { Add-Line $a 'Status' 'warn' 'No status file - this version is too old, update it' $null }
         if ($a -eq 'Mixer') {
             $api = $null; try { $api = Get-Content (Join-Path $roam 'HallowMixer\api.json') -Raw | ConvertFrom-Json } catch { }
             if (-not $api -or -not $api.port) { Add-Line $a 'Mixer API' 'warn' 'Toolkit control is off - turn on "Let Hallow Toolkit control the mixer" in its Settings' 'open' }

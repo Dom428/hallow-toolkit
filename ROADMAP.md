@@ -43,6 +43,7 @@
 | **5.19** | A cleaner, calmer look: text tabs, quiet cards, one accent button per page, slim scroll bars, status bar |
 | **5.20** | The Apps page shows the app catalogue again; Hallow's own wording on everyday screens (5.20.1) |
 | **5.21** | Hallow Terminal polish: Hallow PowerShell (Admin) profile (elevate), accent tab colour, acrylic off by default (a switch), admin marker in PowerShell and Command Prompt; `hallow apps` (counts only), `hallow logs <app>`, `hallow nas`; Use in my PowerShell (one marked line in your own profile, after you say Yes; PowerShell 7 too); Remove profiles takes it all out |
+| **5.22** | Every Hallow app on the Hallow tab (More Hallow apps: installed first, All / On this PC, Open / Install / Update / GitHub; update check asks only about installed ones); Check links for the whole family (gentle for apps you open when needed); Find a tool (Ctrl+F / Ctrl+K, goes there without running anything); Ctrl+1-9 and Ctrl+PageUp / PageDown for tabs; Hallow Shield in Firefox, Opera GX and Vivaldi; `hallow` knows every app; Shield card buttons no longer cut off |
 
 ## Next
 
@@ -68,7 +69,12 @@ What those tools (and Ninite / UniGetUI, WinUtil, HWiNFO) do that the toolkit di
 - Scoop / Chocolatey / pip / npm sources (UniGetUI) - **not building**: winget covers the apps people install; the others need their own package managers
 - Windows ISO builder (WinUtil MicroWin) - **not here**: image servicing of a Windows ISO is a different tool
 
+### Getting around
+- Find a tool: one search box for every tool, setting, tab and Hallow app - **done in 5.22** (Ctrl+F / Ctrl+K; it only shows the tool, never runs it)
+- Keyboard: Ctrl+1-9 and Ctrl+PageUp / PageDown switch tabs - **done in 5.22**
+
 ### Hallow Terminal
+- `hallow apps` / `open` / `logs` for every Hallow app - **done in 5.22**
 - A Hallow look for Windows Terminal from the Hallow tab - **done in 5.18** (fragment: schemes + profiles, prompt, `hallow` command)
 - PowerShell 7 profile (the same prompt under pwsh) when PowerShell 7 is installed - **done in 5.21** (Use in my PowerShell adds the line to both profiles)
 - An admin profile, accent tab colour, `hallow apps` / `logs` / `nas` - **done in 5.21**
@@ -76,7 +82,10 @@ What those tools (and Ninite / UniGetUI, WinUtil, HWiNFO) do that the toolkit di
 
 ### Hallow family
 - Keys, Guard, Assist and the Shield browser extension on the Hallow tab and in Check links - **done in 5.15**
-- Firefox: find Hallow Shield once it is signed on addons.mozilla.org (a temporary add-on leaves no trace to look for)
+- Every other Hallow app (Browser, VPN, Files, Notes, Calculator, Printer, NAS ...) on the Hallow tab and in Check links - **done in 5.22**
+- Firefox: find Hallow Shield (signed on addons.mozilla.org, or a temporary add-on while Firefox runs); Opera GX and Vivaldi - **done in 5.22**
+- Per-app status lines for the newer apps on the Hallow tab (like Hub's cards: counts only) - **later**: each app's status.json fields first need writing down in one place
+- Hallow Browser's built-in Shield shown on the Shield card - **later**: Browser doesn't say which Shield version it carries yet
 
 ### Later
 - Drivers: fully automatic for MSI and Gigabyte boards, like ASUS today

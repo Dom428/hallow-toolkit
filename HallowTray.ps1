@@ -192,9 +192,9 @@ function Start-TrayLinkCheck {
     if ($script:LinkJob -or -not $s.ServerAlerts) { return }
     $today = (Get-Date).ToString('yyyy-MM-dd')
     if ("$($s.LastLinkCheck)" -eq $today) { return }
-    if (-not @($FamilyApps | Where-Object { Test-FamilyInstalled $_.Name }).Count) { return }
+    if (-not @(Get-FamilyAllNames | Where-Object { Test-FamilyInstalled $_ }).Count) { return }
     $s | Add-Member LastLinkCheck $today -Force; Save-Settings $s
-    $ps = [powershell]::Create(); [void]$ps.AddScript($FamilyLinkCheckWork.ToString()).AddArgument([string[]]@($FamilyApps | ForEach-Object Name)).AddArgument((Get-LinkCheckOptions))
+    $ps = [powershell]::Create(); [void]$ps.AddScript($FamilyLinkCheckWork.ToString()).AddArgument([string[]]@(Get-FamilyAllNames)).AddArgument((Get-LinkCheckOptions))
     $script:LinkJob = @{ PS = $ps; H = $ps.BeginInvoke() }
 }
 function Complete-TrayLinkCheck {
