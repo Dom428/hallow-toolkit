@@ -1,6 +1,6 @@
 <#
-  Hallow Toolkit - Find a tool (v5.22): a search box under the top bar (Ctrl+F or Ctrl+K, or the magnifier at the top
-  right). Type a few letters of a tool, setting, page or Hallow app; Up / Down pick, Enter goes there, Esc closes.
+  Hallow Toolkit - Find a tool (v5.22): a search box over the page (Ctrl+F or Ctrl+K, or the magnifier at the top right).
+  Type a few letters of a tool, setting, page or Hallow app; Up / Down pick, Enter goes there, Esc closes.
   Going there shows the page, scrolls to the tool and rings it in the accent for a moment - it never clicks it.
   Tabs from the keyboard: Ctrl+1..9 = that tab, Ctrl+PageDown / Ctrl+PageUp = next / previous.
   Dot-sourced by HallowToolkit.ps1 after every page is built (needs its window helpers).
@@ -34,17 +34,17 @@ function Get-ToolIndex {
     @($items)
 }
 
-# ---- the box: a panel over the page, under the top bar on the right
+# ---- the box: a panel over the page, under the magnifier at the top right (v5.23: beside the page's title)
 $findBtn = New-Object System.Windows.Forms.Button
-$findBtn.FlatStyle = 'Flat'; $findBtn.FlatAppearance.BorderSize = 0; $findBtn.BackColor = $C.Nav
+$findBtn.FlatStyle = 'Flat'; $findBtn.FlatAppearance.BorderSize = 0; $findBtn.BackColor = $C.Panel
 $findBtn.FlatAppearance.MouseOverBackColor = $C.PanelHi; $findBtn.FlatAppearance.MouseDownBackColor = $C.PanelHi
 $findBtn.Size = New-Object System.Drawing.Size(40, 36); $findBtn.TabStop = $false; $findBtn.Cursor = [System.Windows.Forms.Cursors]::Hand
 $findBtn.AccessibleName = 'Find a tool'; $findBtn.UseMnemonic = $false
 if (Test-IconFont) { $findBtn.Image = Get-Icon 'magnifying-glass' $C.Muted 16 } else { $findBtn.Text = 'Find'; $findBtn.ForeColor = $C.Muted }
-$top.Controls.Add($findBtn)
+$right.Controls.Add($findBtn); $findBtn.BringToFront()
 $tips.SetToolTip($findBtn, 'Find a tool (Ctrl+F)')
-function Set-FindButtonPlace { $findBtn.Location = New-Object System.Drawing.Point(($top.ClientSize.Width - $findBtn.Width - 12), [int](($top.Height - $findBtn.Height) / 2)) }
-$top.Add_Resize({ Set-FindButtonPlace }); Set-FindButtonPlace
+function Set-FindButtonPlace { $findBtn.Location = New-Object System.Drawing.Point(($right.ClientSize.Width - $findBtn.Width - 24), 16) }
+$right.Add_Resize({ Set-FindButtonPlace }); Set-FindButtonPlace
 $findBtn.Add_Click({ if ($findPanel.Visible) { Hide-FindPanel } else { Show-FindPanel } })
 
 $script:FindResults = @()
@@ -52,13 +52,14 @@ $script:FindIndex = $null
 $findPanel = New-Object System.Windows.Forms.Panel
 $findPanel.Visible = $false; $findPanel.BackColor = $C.Panel; $findPanel.Size = New-Object System.Drawing.Size(480, 60)
 $findPanel.Padding = New-Object System.Windows.Forms.Padding(12, 10, 12, 10)
-$findPanel.Add_Paint({ param($s, $e) $pen = New-Object System.Drawing.Pen($C.Grid, 1); $e.Graphics.DrawRectangle($pen, 0, 0, ($s.Width - 1), ($s.Height - 1)); $pen.Dispose() })
+$findPanel.Add_Paint({ param($s, $e) $e.Graphics.SmoothingMode = 'AntiAlias'; Draw-Ring $e.Graphics 0 $s.Width $s.Height 14 $C.Grid 1 })
+Set-RoundClip $findPanel 14
 $form.Controls.Add($findPanel)
 $findBox = New-Object System.Windows.Forms.TextBox
 $findBox.BorderStyle = 'None'; $findBox.BackColor = $C.PanelHi; $findBox.ForeColor = $C.Text; $findBox.Font = New-Font 11
 $findBoxWrap = New-Object System.Windows.Forms.Panel
 $findBoxWrap.Dock = 'Top'; $findBoxWrap.Height = 34; $findBoxWrap.BackColor = $C.PanelHi; $findBoxWrap.Padding = New-Object System.Windows.Forms.Padding(10, 7, 10, 4)
-$findBox.Dock = 'Fill'; $findBoxWrap.Controls.Add($findBox)
+$findBox.Dock = 'Fill'; $findBoxWrap.Controls.Add($findBox); Set-RoundClip $findBoxWrap 12
 $findHint = New-Object System.Windows.Forms.Label
 $findHint.UseMnemonic = $false; $findHint.AutoSize = $false; $findHint.Dock = 'Bottom'; $findHint.Height = 22; $findHint.TextAlign = 'BottomLeft'
 $findHint.ForeColor = $C.Muted; $findHint.Font = New-Font 8.25; $findHint.BackColor = $C.Panel
@@ -106,9 +107,9 @@ function Update-FindResults {
     $findPanel.Height = 10 + 34 + 6 + ($rows * $findList.ItemHeight) + 22 + 10 + $(if ($rows) { 2 } else { 0 })
 }
 function Set-FindPanelPlace {
-    $w = [math]::Min(480, $form.ClientSize.Width - 48)
+    $w = [math]::Min(480, $form.ClientSize.Width - $RailWidth - 48)
     $findPanel.Width = $w
-    $findPanel.Location = New-Object System.Drawing.Point(($form.ClientSize.Width - $w - 16), ($top.Bottom + 4))
+    $findPanel.Location = New-Object System.Drawing.Point(($form.ClientSize.Width - $w - 24), 58)
 }
 function Show-FindPanel([string]$Text = '') {
     $script:FindIndex = $null   # tools can change while the toolkit runs (renamed buttons, new rows)

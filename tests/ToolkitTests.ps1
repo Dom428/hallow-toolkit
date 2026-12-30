@@ -1,5 +1,5 @@
 <#
-  Hallow Toolkit - tests (5.22). Plain PowerShell, no modules. Run it on a COPY of the toolkit folder, never your own
+  Hallow Toolkit - tests (5.23). Plain PowerShell, no modules. Run it on a COPY of the toolkit folder, never your own
   install (loading the toolkit writes its logs\ and bin\ folders next to the scripts):
       powershell -NoProfile -ExecutionPolicy Bypass -File <copy>\tests\ToolkitTests.ps1
   Everything runs against made-up data in a temp folder: APPDATA / LOCALAPPDATA point there, theme.json is a temp file
@@ -194,6 +194,42 @@ $r = Invoke-Hallow @('open', 'files')
 T 'hallow open files (no-open mode)' { $r.Code -eq 0 -and $r.Out -match 'HallowFiles.exe' }
 $r = Invoke-Hallow @('logs', 'calculator')
 T 'hallow logs calculator: known app, no folder yet' { $r.Code -eq 2 -and $r.Out -match "isn't installed" }
+
+# ================================================================ 5.23: the Graphite look - icon bar and colours
+. (Join-Path $Root 'HallowIcons.ps1')
+$mainFile = Join-Path $Root 'HallowToolkit.ps1'
+$mainAst = [System.Management.Automation.Language.Parser]::ParseFile($mainFile, [ref]$null, [ref]$null)
+function Get-MainFunction([string]$Name) { $mainAst.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $Name }, $true).Extent.Text }
+function Get-MainValue([string]$Name) { $mainAst.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq $Name }, $true).Extent.Text }
+$pageNames = @(Get-ChildItem $Root -Filter 'Hallow*.ps1' | ForEach-Object { [regex]::Matches([IO.File]::ReadAllText($_.FullName), '(?m)^\$f = Add-Page ''([^'']+)''') } | ForEach-Object { $_.Groups[1].Value })
+. ([scriptblock]::Create((Get-MainValue '$PageIcons')))
+T 'rail: 17 pages found' { $pageNames.Count -eq 17 }
+T 'rail: every page has its own icon' { $icons = @($pageNames | ForEach-Object { $PageIcons[$_] }); @($icons | Where-Object { $_ -and $Fa.ContainsKey($_) }).Count -eq 17 -and @($icons | Select-Object -Unique).Count -eq 17 -and $Fa.ContainsKey('ellipsis') }
+. ([scriptblock]::Create((Get-MainFunction 'Update-RailLayout')))
+function Test-RailFit([int]$Height) {
+    $script:RailWidth = 64; $script:rail = New-Object System.Windows.Forms.Panel; $script:rail.ClientSize = New-Object System.Drawing.Size(64, $Height)
+    $script:navButtons = New-Object System.Collections.ArrayList
+    foreach ($p in $pageNames) { $b = New-Object System.Windows.Forms.Button; $b.Tag = $p; [void]$navButtons.Add($b) }
+    $script:moreBtn = New-Object System.Windows.Forms.Button; $script:MorePages = @()
+    Update-RailLayout
+    $last = 53; foreach ($b in $navButtons) { if ($script:MorePages -contains $b.Tag) { continue }; if ($b.Top -le $last -or $b.Bottom -gt $Height -or $b.Height -lt 30) { return $false }; $last = $b.Bottom }
+    $true
+}
+T 'rail: all pages fit at the smallest window (1040x680)' { (Test-RailFit 641) -and -not $script:MorePages.Count }
+T 'rail: all pages fit at the normal window, full size when there is room' { (Test-RailFit 761) -and -not $script:MorePages.Count -and (Test-RailFit 1100) -and $navButtons[0].Height -eq 46 }
+T 'rail: a very low window keeps the rest under More' { (Test-RailFit 400) -and $script:MorePages.Count -gt 0 -and $moreBtn.Bottom -le 400 }
+foreach ($fn in 'RGB', 'Get-ToolkitPalette') { $x = Get-MainFunction $fn; if ($x) { . ([scriptblock]::Create($x)) } }
+foreach ($v in '$ThemeAccents', '$ThemeBases') { . ([scriptblock]::Create((Get-MainValue $v))) }
+$ta = $ThemeAccents['Orange']; $tb = $ThemeBases['Hallow']; $accentText = RGB 22 24 28
+T 'look: neutral greys, readable text (dark + light)' {
+    foreach ($light in $false, $true) {
+        $p = Get-ToolkitPalette $light
+        foreach ($k in 'Bg', 'Nav', 'Panel', 'PanelHi', 'Grid', 'Text', 'Muted') { $q = $p[$k]; if ([math]::Abs([int]$q.R - $q.G) -gt 6 -or $q.R -gt $q.G) { return $false } }   # no purple tint
+        foreach ($b in 'Bg', 'Panel', 'PanelHi') { foreach ($k in 'Text', 'Muted') { if ((Get-ContrastRatio $p[$k] $p[$b]) -lt 4.5) { return $false } } }
+    }
+    $true
+}
+T 'look: the saved theme names are the same' { (@($ThemeBases.Keys) -join ',') -eq 'Hallow,Graphite,Navy,OLED' }
 
 # ---- done
 Remove-Item $Temp -Recurse -Force -ErrorAction SilentlyContinue

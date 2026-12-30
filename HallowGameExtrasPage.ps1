@@ -41,7 +41,7 @@ Add-Tool $f 'Windows controller settings' 'Old "Game Controllers" panel' { Start
 function Show-ControllerCheck {
     $win = New-Object System.Windows.Forms.Form
     $win.Text = 'Controller check'; $win.Size = New-Object System.Drawing.Size(760, 470); $win.StartPosition = 'CenterParent'
-    $win.BackColor = $C.Bg; $win.ForeColor = $C.Text; $win.Font = New-Font 10; $win.FormBorderStyle = 'FixedDialog'; $win.MaximizeBox = $false
+    $win.BackColor = $C.Bg; $win.ForeColor = $C.Text; $win.Font = New-Font 10; $win.FormBorderStyle = 'FixedDialog'; $win.MaximizeBox = $false; $win.Add_HandleCreated({ Set-DarkChrome $this })
     if ($form.Icon) { $win.Icon = $form.Icon }
     $canvas = New-Object System.Windows.Forms.Panel; $canvas.Dock = 'Fill'
     $canvas.GetType().GetProperty('DoubleBuffered', [Reflection.BindingFlags]'Instance, NonPublic').SetValue($canvas, $true, $null)
@@ -128,7 +128,7 @@ function Show-WifiPasswords {
     if (-not $rows) { Log 'This PC has no saved Wi-Fi networks (or no Wi-Fi adapter).'; return }
     $win = New-Object System.Windows.Forms.Form
     $win.Text = 'Saved Wi-Fi passwords'; $win.Size = New-Object System.Drawing.Size(620, 380); $win.StartPosition = 'CenterParent'
-    $win.BackColor = $C.Bg; $win.ForeColor = $C.Text; $win.Font = New-Font 10
+    $win.BackColor = $C.Bg; $win.ForeColor = $C.Text; $win.Font = New-Font 10; $win.Add_HandleCreated({ Set-DarkChrome $this })
     if ($form.Icon) { $win.Icon = $form.Icon }
     $lv = New-Object System.Windows.Forms.ListView
     $lv.View = 'Details'; $lv.FullRowSelect = $true; $lv.Dock = 'Fill'; $lv.BackColor = $C.Panel; $lv.ForeColor = $C.Text; $lv.BorderStyle = 'None'
@@ -137,7 +137,7 @@ function Show-WifiPasswords {
     $btn = New-Object System.Windows.Forms.Button
     $btn.Text = 'Copy password'; $btn.Dock = 'Bottom'; $btn.Height = 40; $btn.FlatStyle = 'Flat'; $btn.BackColor = $C.AccentFill; $btn.ForeColor = $C.AccentText
     $btn.Add_Click({ if ($lv.SelectedItems.Count) { [System.Windows.Forms.Clipboard]::SetText($lv.SelectedItems[0].SubItems[1].Text); $btn.Text = 'Copied!' } })
-    $win.Controls.Add($lv); $win.Controls.Add($btn)
+    $win.Controls.Add($lv); $win.Controls.Add($btn); $btn.Add_Paint($script:RoundPaint)
     Log "Showing $($rows.Count) saved Wi-Fi network(s). Passwords are only shown in that window, never saved to the log."
     [void]$win.ShowDialog($form)
 }

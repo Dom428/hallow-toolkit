@@ -26,7 +26,7 @@ foreach ($pct in 50, 85) {   # guide lines: aim to land between them when talkin
     $g.Size = New-Object System.Drawing.Size(2, 26); $g.Location = New-Object System.Drawing.Point([int](860 * $pct / 100), 0); $g.BackColor = $C.PanelHi
     $meterBox.Controls.Add($g); $g.BringToFront()
 }
-$f.Controls.Add($meterBox); $f.SetFlowBreak($meterBox, $true)
+$f.Controls.Add($meterBox); $f.SetFlowBreak($meterBox, $true); Set-RoundClip $meterBox 9
 $script:MeterNote = Add-Note $f 'Live meter: talk normally - the bar should reach the middle and peak between the two lines. This is what games hear from the selected mic.'
 $script:Meter = $null; $script:MeterPeak = 0.0; $script:MeterHold = 0.0; $script:MeterHoldAt = [datetime]::MinValue; $script:MeterFailed = $null
 

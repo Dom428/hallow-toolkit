@@ -66,6 +66,7 @@ function Show-CrashNotice {
         $btn.Tag = $b[1]; $btn.Add_Click({ if ($this.Tag) { & $this.Tag }; $this.FindForm().Close() })
         $d.Controls.Add($btn); if ($b[0] -eq 'OK') { $d.AcceptButton = $btn }
     }
+    Set-RoundLook $d
     try { Set-DarkChrome $d } catch { }
     [void]$d.ShowDialog($form); $d.Dispose()
 }
@@ -81,7 +82,7 @@ $ThemeAccents = [ordered]@{
     'Pink'   = @{ Accent = RGB 255 105 185; Hover = RGB 255 140 205; Second = RGB 160 120 255 }
 }
 $ThemeBases = [ordered]@{
-    'Hallow'   = @{ Bg = RGB 18 16 24; Nav = RGB 26 22 34; Panel = RGB 36 31 46; PanelHi = RGB 52 44 66; Muted = RGB 160 152 176; Grid = RGB 58 52 70 }
+    'Hallow'   = @{ Bg = RGB 15 17 20; Nav = RGB 15 17 20; Panel = RGB 22 25 29; PanelHi = RGB 31 35 41; Muted = RGB 143 149 159; Grid = RGB 41 46 53 }   # v5.23: the family's Graphite look (0F1114 / 16191D / 1F2329)
     'Graphite' = @{ Bg = RGB 20 20 22; Nav = RGB 28 28 31; Panel = RGB 38 38 42; PanelHi = RGB 55 55 61; Muted = RGB 158 158 166; Grid = RGB 60 60 66 }
     'Navy'     = @{ Bg = RGB 13 17 27; Nav = RGB 19 25 39; Panel = RGB 29 37 55; PanelHi = RGB 43 53 77; Muted = RGB 150 160 184; Grid = RGB 52 62 86 }
     'OLED'     = @{ Bg = RGB 0 0 0;    Nav = RGB 10 10 12; Panel = RGB 22 22 26; PanelHi = RGB 40 40 46; Muted = RGB 150 150 160; Grid = RGB 50 50 56 }
@@ -107,18 +108,18 @@ function Get-ToolkitPalette([bool]$Light) {
             Bg = $tb.Bg; Nav = $tb.Nav; Panel = $tb.Panel; PanelHi = $tb.PanelHi; Grid = $tb.Grid
             Accent = $ta.Accent; AccentHover = $ta.Hover; AccentText = $accentText; Purple = $ta.Second
             AccentFill = $ta.Accent; AccentFillHover = $ta.Hover
-            Text = RGB 236 232 244; Muted = $tb.Muted; Good = RGB 110 210 140; Warn = RGB 240 190 90; Bad = RGB 240 90 90
-            Line = [System.Drawing.Color]::FromArgb(70, $tb.Grid); LineHot = $tb.Grid; SwitchOff = RGB 88 86 100; Light = $false
+            Text = RGB 236 238 241; Muted = $tb.Muted; Good = RGB 110 210 140; Warn = RGB 240 190 90; Bad = RGB 240 90 90
+            Line = [System.Drawing.Color]::FromArgb(70, $tb.Grid); LineHot = $tb.Grid; BarLine = $tb.PanelHi; SwitchOff = RGB 85 91 102; Light = $false
         }
     }
-    $txt = Get-LightTextAccent $ta.Accent 4.5 (RGB 238 234 245); $fill = Get-LightAccentFill $ta.Accent
+    $txt = Get-LightTextAccent $ta.Accent 4.5 (RGB 235 237 241); $fill = Get-LightAccentFill $ta.Accent
     $fh = RGB ([int]($fill.R * 0.9)) ([int]($fill.G * 0.9)) ([int]($fill.B * 0.9))
     @{
-        Bg = RGB 246 244 250; Nav = RGB 252 251 254; Panel = RGB 255 255 255; PanelHi = RGB 238 234 245; Grid = RGB 218 211 230
+        Bg = RGB 245 246 248; Nav = RGB 245 246 248; Panel = RGB 255 255 255; PanelHi = RGB 235 237 241; Grid = RGB 217 221 227
         Accent = $txt; AccentHover = $txt; AccentText = (Get-AccentFillText $fill); Purple = RGB 122 92 192
         AccentFill = $fill; AccentFillHover = $fh
-        Text = RGB 30 26 38; Muted = RGB 107 100 120; Good = RGB 27 122 68; Warn = RGB 143 91 0; Bad = RGB 194 51 63
-        Line = RGB 218 211 230; LineHot = RGB 189 179 207; SwitchOff = RGB 127 120 144; Light = $true
+        Text = RGB 22 24 28; Muted = RGB 95 101 112; Good = RGB 27 122 68; Warn = RGB 143 91 0; Bad = RGB 194 51 63
+        Line = RGB 217 221 227; LineHot = RGB 180 186 196; BarLine = RGB 224 227 232; SwitchOff = RGB 125 131 142; Light = $true
     }
 }
 $script:LookLight = ((Resolve-HallowLook "$($ts.Look)" (Get-HallowMode)) -eq 'light')
@@ -135,6 +136,7 @@ if (-not ('HallowDark' -as [type])) {
     Add-Type -Namespace '' -Name HallowDark -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(System.IntPtr h, int a, ref int v, int s);
 [System.Runtime.InteropServices.DllImport("uxtheme.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern int SetWindowTheme(System.IntPtr h, string app, string id);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr SendMessage(System.IntPtr h, int m, System.IntPtr w, System.IntPtr l);
 '@
 }
 function Set-DarkChrome($Control, [switch]$Live) {
@@ -145,24 +147,139 @@ function Set-DarkChrome($Control, [switch]$Live) {
         if ($Control -is [System.Windows.Forms.UpDownBase]) { return }
         if ($Control -is [System.Windows.Forms.Form]) { $v = $(if ($script:LookLight) { 0 } else { 1 }); [void][HallowDark]::DwmSetWindowAttribute($Control.Handle, 20, [ref]$v, 4) }
         elseif ($Control -is [System.Windows.Forms.ScrollableControl] -or $Control -is [System.Windows.Forms.TextBoxBase] -or $Control -is [System.Windows.Forms.ListView] -or $Control -is [System.Windows.Forms.ListBox]) {
-            [void][HallowDark]::SetWindowTheme($Control.Handle, $(if (-not $script:LookLight) { 'DarkMode_Explorer' } elseif ($Control -is [System.Windows.Forms.ListView]) { 'Explorer' } else { [NullString]::Value }), $(if ($script:LookLight) { [NullString]::Value } else { $null }))   # light: NULL, NULL = the default theme ($null would pass "" and switch theming off); dark as before
+            [void][HallowDark]::SetWindowTheme($Control.Handle, $(if (-not $script:LookLight) { 'DarkMode_Explorer' } elseif ($Control -is [System.Windows.Forms.ListView]) { 'Explorer' } else { [NullString]::Value }), [NullString]::Value)   # NULL = the default theme ($null would pass "" and switch theming off; v5.23: in dark too, so its scroll bars are dark)
+        }
+        if ($Control -is [System.Windows.Forms.ListView]) {   # v5.23: the header's empty end too (it stayed white in dark); 0x101F = LVM_GETHEADER
+            $hd = [HallowDark]::SendMessage($Control.Handle, 0x101F, [IntPtr]::Zero, [IntPtr]::Zero)
+            if ($hd -ne [IntPtr]::Zero) { [void][HallowDark]::SetWindowTheme($hd, $(if ($script:LookLight) { 'ItemsView' } else { 'DarkMode_ItemsView' }), [NullString]::Value) }
         }
         foreach ($c in $Control.Controls) { Set-DarkChrome $c -Live:$Live }
     } catch { }
 }
-# v5.19 look (matches Hallow Hub): text tabs along the top - semibold, muted until open; the open one in normal text
-# with an accent underline. Tabs that don't fit the window go into the MORE menu at the end of the row.
-$script:TabFont = New-Object System.Drawing.Font('Segoe UI Semibold', [float]9.5, [System.Drawing.FontStyle]::Regular)
-$script:TabPaint = {
+# v5.23 look (Graphite, matches Hallow Hub): the pages as icons in a slim bar on the left - muted until open, the open one in
+# normal text on the lighter panel colour. Pages that don't fit a very low window go into the More button at the end of the bar.
+$script:RailFont = New-Object System.Drawing.Font('Segoe UI Semibold', [float]8.25, [System.Drawing.FontStyle]::Regular)
+$script:CueProp = [System.Windows.Forms.Control].GetProperty('ShowFocusCues', [System.Reflection.BindingFlags]'NonPublic, Instance')
+function Test-FocusCue($Control) { $Control.Focused -and [bool]$script:CueProp.GetValue($Control, $null) }   # focused from the keyboard
+# a rounded outline inside the control: the keyboard focus, a picked colour
+function Draw-Ring($g, [float]$Inset, [int]$W, [int]$H, [float]$R, $Color, [float]$Thick) {
+    $rp = New-RoundPath $Inset $Inset ($W - 1 - 2 * $Inset) ($H - 1 - 2 * $Inset) ([math]::Max(1, $R - $Inset))
+    $pen = New-Object System.Drawing.Pen($Color, $Thick); $g.DrawPath($pen, $rp); $pen.Dispose(); $rp.Dispose()
+}
+$script:RailPaint = {
     param($s, $e)
     $g = $e.Graphics; $w = $s.Width; $h = $s.Height
     $on = $(if ($s.Tag -eq '*more*') { $script:MorePages -contains $script:CurrentPage } else { $s.Tag -eq $script:CurrentPage })
     $hot = $s.ClientRectangle.Contains($s.PointToClient([System.Windows.Forms.Cursor]::Position))
-    $g.Clear($s.Parent.BackColor)
-    $txt = "$($s.Text)".ToUpper()
-    [System.Windows.Forms.TextRenderer]::DrawText($g, $txt, $script:TabFont, (New-Object System.Drawing.Rectangle(0, 0, $w, ($h - 2))), $(if ($on -or $hot) { $C.Text } else { $C.Muted }),
-        [System.Windows.Forms.TextFormatFlags]'HorizontalCenter, VerticalCenter, SingleLine, NoPrefix')
-    if ($on) { $ab = New-Object System.Drawing.SolidBrush($C.Accent); $g.FillRectangle($ab, 12, ($h - 3), ($w - 24), 3); $ab.Dispose() }
+    $g.Clear($s.Parent.BackColor); $g.SmoothingMode = 'AntiAlias'
+    if ($on -or $hot) {
+        $rp = New-RoundPath 0 0 ($w - 1) ($h - 1) ([math]::Min(14, $h / 2.6))
+        $br = New-Object System.Drawing.SolidBrush($(if ($on) { $C.PanelHi } else { $C.Panel })); $g.FillPath($br, $rp); $br.Dispose(); $rp.Dispose()
+    }
+    if (Test-FocusCue $s) { Draw-Ring $g 1 $w $h ([math]::Min(14, $h / 2.6)) $C.Text 1.5 }
+    $g.SmoothingMode = 'Default'
+    $col = $(if ($on -or $hot) { $C.Text } else { $C.Muted })
+    $name = $(if ($s.Tag -eq '*more*') { 'ellipsis' } else { $PageIcons["$($s.Tag)"] })
+    $img = $(if ($name) { Get-Icon $name $col 22 } else { $null })
+    if ($img) { $g.DrawImage($img, [int](($w - 22) / 2), [int](($h - 22) / 2), 22, 22) }
+    else {   # no icon font: the start of the page's name
+        $t = "$($s.Text)"; if ($t.Length -gt 5) { $t = $t.Substring(0, 5) }
+        [System.Windows.Forms.TextRenderer]::DrawText($g, $t, $script:RailFont, (New-Object System.Drawing.Rectangle(0, 0, $w, $h)), $col, [System.Windows.Forms.TextFormatFlags]'HorizontalCenter, VerticalCenter, SingleLine, NoPrefix, NoPadding')
+    }
+}
+# v5.23: round corners for everything Windows draws square. Buttons are painted (their colours stay in BackColor / FlatAppearance, so
+# the live light / dark switch keeps working), cards too; lists and drop-downs are clipped; text boxes sit in a rounded field.
+$script:RoundPaint = {
+    param($s, $e)
+    $g = $e.Graphics; $w = $s.Width; $h = $s.Height; $flat = $s.FlatAppearance; $r = [math]::Min(12, $h / 2)
+    $hot = $s.Enabled -and $s.ClientRectangle.Contains($s.PointToClient([System.Windows.Forms.Cursor]::Position))
+    $bg = $(if ($hot -and -not $flat.MouseOverBackColor.IsEmpty) { $flat.MouseOverBackColor } else { $s.BackColor })
+    $g.Clear($(if ($s.Parent) { $s.Parent.BackColor } else { $C.Bg })); $g.SmoothingMode = 'AntiAlias'
+    $in = $(if ($flat.BorderSize -ge 3) { 4 } else { 0 })   # the picked colour: a ring with a gap around it
+    $rp = New-RoundPath $in $in ($w - 1 - 2 * $in) ($h - 1 - 2 * $in) ($r - $in / 2)
+    $br = New-Object System.Drawing.SolidBrush($bg); $g.FillPath($br, $rp); $br.Dispose(); $rp.Dispose()
+    if ($in) { Draw-Ring $g 1 $w $h $r $C.Text 2 } elseif ($flat.BorderSize -gt 0) { Draw-Ring $g 0 $w $h $r $C.Grid 1 }
+    if (Test-FocusCue $s) { Draw-Ring $g $(if ($in) { 5 } else { 2 }) $w $h $r $s.ForeColor 1.5 }
+    $g.SmoothingMode = 'Default'
+    $tf = [System.Windows.Forms.TextFormatFlags]'VerticalCenter, SingleLine, EndEllipsis, NoPrefix'
+    $t = "$($s.Text)"; $img = $s.Image; $x = 6; $tw = $w - 12
+    if ($img) {
+        $need = $img.Width + $(if ($t) { 6 + [System.Windows.Forms.TextRenderer]::MeasureText($g, $t, $s.Font, (New-Object System.Drawing.Size(1000, 100)), $tf).Width } else { 0 })
+        $x = [math]::Max(6, [int](($w - $need) / 2)); $g.DrawImage($img, $x, [int](($h - $img.Height) / 2), $img.Width, $img.Height); $x += $img.Width + 6; $tw = $w - $x - 4
+    } else { $tf = $tf -bor [System.Windows.Forms.TextFormatFlags]::HorizontalCenter }
+    if ($t) { [System.Windows.Forms.TextRenderer]::DrawText($g, $t, $s.Font, (New-Object System.Drawing.Rectangle($x, 0, $tw, $h)), $(if ($s.Enabled) { $s.ForeColor } else { $C.Muted }), $tf) }
+}
+$script:CardPaint = {
+    param($s, $e)
+    $g = $e.Graphics; $g.Clear($(if ($s.Parent) { $s.Parent.BackColor } else { $C.Bg })); $g.SmoothingMode = 'AntiAlias'
+    $rp = New-RoundPath 0 0 ($s.Width - 1) ($s.Height - 1) ([math]::Min(16, $s.Height / 2.8))
+    $br = New-Object System.Drawing.SolidBrush($s.BackColor); $g.FillPath($br, $rp); $br.Dispose(); $rp.Dispose(); $g.SmoothingMode = 'Default'
+}
+function Set-RoundCard($Panel) { $Panel.Add_Paint($script:CardPaint); $Panel.Add_Resize({ $this.Invalidate() }) }
+$script:RoundClips = New-Object 'System.Runtime.CompilerServices.ConditionalWeakTable[object,object]'
+function Update-RoundClip($Control) {
+    $r = 0; if (-not $script:RoundClips.TryGetValue($Control, [ref]$r) -or $Control.Width -lt 4 -or $Control.Height -lt 4) { return }
+    $p = New-RoundPath 0 0 $Control.Width $Control.Height ([math]::Min([float]$r, $Control.Height / 2)); $old = $Control.Region
+    $Control.Region = New-Object System.Drawing.Region $p; $p.Dispose(); if ($old) { $old.Dispose() }
+}
+function Set-RoundClip($Control, [int]$Radius) { $script:RoundClips.Add($Control, $Radius); Update-RoundClip $Control; $Control.Add_Resize({ Update-RoundClip $this }) }
+# a text box in a flow: its place is taken by a rounded field with the box, without its square border, inside
+function Set-RoundField($Box) {
+    $flow = $Box.Parent; $i = $flow.Controls.GetChildIndex($Box); $break = $flow.GetFlowBreak($Box); $w = $Box.Width; $m = $Box.Margin
+    $p = New-Object System.Windows.Forms.Panel; $p.BackColor = $Box.BackColor; $p.Margin = $m; $p.Cursor = [System.Windows.Forms.Cursors]::IBeam
+    $Box.BorderStyle = 'None'; $Box.Margin = New-Object System.Windows.Forms.Padding(0)
+    $h = $Box.PreferredHeight; $p.Size = New-Object System.Drawing.Size($w, ($h + 14))
+    $p.Controls.Add($Box); $Box.Location = New-Object System.Drawing.Point(12, 7); $Box.Width = $w - 24
+    $p.Tag = $Box; $p.Add_Click({ [void]$this.Tag.Focus() }); Set-RoundCard $p
+    $Box.Tag = $p; $p.Add_Paint({ param($s, $e) if ($s.Tag.Focused) { $e.Graphics.SmoothingMode = 'AntiAlias'; Draw-Ring $e.Graphics 0 $s.Width $s.Height ([math]::Min(16, $s.Height / 2.8)) $C.Accent 1.5 } })
+    $Box.Add_GotFocus({ $this.Parent.Invalidate() }); $Box.Add_LostFocus({ $this.Parent.Invalidate() })
+    $flow.Controls.Add($p); $flow.Controls.SetChildIndex($p, $i); $flow.SetFlowBreak($p, $break)
+}
+# drop-downs: Windows draws a square frame and a bright arrow button; this paints a quiet field and a small arrow over them
+Import-HallowType 'HallowComboSkin' @'
+using System; using System.Drawing; using System.Drawing.Drawing2D; using System.Windows.Forms;
+public class HallowComboSkin : NativeWindow {
+    readonly ComboBox box;
+    public HallowComboSkin(ComboBox b) {
+        box = b;
+        if (b.IsHandleCreated) AssignHandle(b.Handle);
+        b.HandleCreated += delegate { AssignHandle(box.Handle); };
+        b.GotFocus += delegate { box.Invalidate(); };
+        b.LostFocus += delegate { box.Invalidate(); };
+    }
+    protected override void WndProc(ref Message m) {
+        if (m.Msg == 0x82) { ReleaseHandle(); return; }
+        base.WndProc(ref m);
+        if (m.Msg != 0x0F || box.IsDisposed || box.Width < 40) return;
+        using (Graphics g = Graphics.FromHwnd(m.HWnd)) {
+            int w = box.Width, h = box.Height, a = SystemInformation.VerticalScrollBarWidth + 3;
+            using (SolidBrush br = new SolidBrush(box.BackColor)) {
+                g.FillRectangle(br, w - a, 0, a, h); g.FillRectangle(br, 0, 0, w, 3); g.FillRectangle(br, 0, h - 3, w, 3); g.FillRectangle(br, 0, 0, 2, h);
+            }
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (Pen p = new Pen(box.Enabled ? box.ForeColor : SystemColors.GrayText, 1.5f)) {
+                float x = w - 14, y = h / 2f - 1.5f;
+                g.DrawLines(p, new PointF[] { new PointF(x - 4, y), new PointF(x, y + 4), new PointF(x + 4, y) });
+                if (box.Focused) using (GraphicsPath gp = new GraphicsPath()) {
+                    float d = 16, W = w - 2, H = h - 2;
+                    gp.AddArc(1, 1, d, d, 180, 90); gp.AddArc(W - d, 1, d, d, 270, 90); gp.AddArc(W - d, H - d, d, d, 0, 90); gp.AddArc(1, H - d, d, d, 90, 90); gp.CloseFigure();
+                    g.DrawPath(p, gp);
+                }
+            }
+        }
+    }
+}
+'@ @('System.Windows.Forms', 'System.Drawing')
+$script:ComboSkins = New-Object System.Collections.ArrayList
+function Set-RoundLook($Root) {
+    foreach ($c in @($Root.Controls)) {
+        if ($c -is [System.Windows.Forms.Button]) { if (-not $allButtons.Contains($c) -and -not $navButtons.Contains($c) -and $c -ne $moreBtn) { $c.Add_Paint($script:RoundPaint) } }
+        elseif ($c -is [System.Windows.Forms.ListView]) { Set-RoundClip $c 14 }
+        elseif ($c -is [System.Windows.Forms.CheckedListBox]) { Set-RoundClip $c 6 }   # small: the first tick box sits in the corner
+        elseif ($c -is [System.Windows.Forms.ComboBox]) { [void]$script:ComboSkins.Add((New-Object HallowComboSkin $c)); Set-RoundClip $c 9 }
+        elseif ($c -is [System.Windows.Forms.TextBox] -and $c.BorderStyle -eq 'FixedSingle' -and $c.Parent -is [System.Windows.Forms.FlowLayoutPanel]) { Set-RoundField $c }
+        elseif ($c -isnot [System.Windows.Forms.UpDownBase]) { Set-RoundLook $c }
+    }
 }
 # Slim scroll bars (like Hallow Hub's): the real scroll bar is clipped off the right edge and this thin one is drawn instead.
 Import-HallowType 'HallowSlimBar' @'
@@ -252,7 +369,7 @@ function Add-SlimScroll($Outer, $Inner) {
 $form = New-Object System.Windows.Forms.Form
 $form.Text = $AppName
 $form.Size = New-Object System.Drawing.Size(1200, 800)
-$form.MinimumSize = New-Object System.Drawing.Size(1000, 680)
+$form.MinimumSize = New-Object System.Drawing.Size(1040, 680)   # v5.23: 40 wider for the icon bar
 $form.StartPosition = 'CenterScreen'
 $form.BackColor = $C.Bg
 $form.ForeColor = $C.Text
@@ -260,8 +377,8 @@ $form.Font = New-Font 10
 $iconPath = Join-Path $PSScriptRoot 'hallow.ico'
 if (Test-Path $iconPath) { try { $form.Icon = New-Object System.Drawing.Icon $iconPath } catch { } }
 
-# ---- v5.19 layout (like Hallow Hub): tabs along the top, the page, the activity log under it, a slim status bar at the
-# bottom. Fill is added first so the docked edges win.
+# ---- v5.23 layout (like Hallow Hub): the pages as icons on the left, the page, the activity log under it, a slim status
+# line at the bottom. Fill is added first so the docked edges win.
 $right = New-Object System.Windows.Forms.Panel
 $right.Dock = 'Fill'
 $right.Padding = New-Object System.Windows.Forms.Padding(24, 16, 14, 12)
@@ -278,7 +395,7 @@ $right.Controls.Add($logWrap)
 
 $logCard = New-Object System.Windows.Forms.Panel
 $logCard.Dock = 'Fill'; $logCard.BackColor = $C.Panel; $logCard.Padding = New-Object System.Windows.Forms.Padding(12, 8, 2, 8)
-$logWrap.Controls.Add($logCard)
+$logWrap.Controls.Add($logCard); Set-RoundCard $logCard
 $log = New-Object System.Windows.Forms.TextBox
 $log.Multiline = $true; $log.ScrollBars = 'Vertical'; $log.ReadOnly = $true; $log.WordWrap = $true
 $log.BackColor = $C.Panel; $log.ForeColor = $C.Text; $log.BorderStyle = 'None'
@@ -292,8 +409,8 @@ $script:LogBox = $log
 
 # ---- status bar: background work on the left (with a slim moving bar), admin mode and version on the right
 $status = New-Object System.Windows.Forms.Panel
-$status.Dock = 'Bottom'; $status.Height = 28; $status.BackColor = $C.Nav
-$status.Padding = New-Object System.Windows.Forms.Padding(24, 0, 24, 0)
+$status.Dock = 'Bottom'; $status.Height = 28; $status.BackColor = $C.Bg
+$status.Padding = New-Object System.Windows.Forms.Padding(24, 0, 24, 4)
 $form.Controls.Add($status)
 $statusText = New-Object System.Windows.Forms.Label
 $statusText.Dock = 'Fill'; $statusText.TextAlign = 'MiddleLeft'; $statusText.ForeColor = $C.Muted; $statusText.Font = New-Font 8.75
@@ -315,10 +432,10 @@ $statusProg.Add_Paint({
 $status.Controls.Add($statusProg)
 $brand2 = New-Object System.Windows.Forms.Label
 $brand2.Text = "v$AppVersion"; $brand2.Font = New-Font 8.75; $brand2.ForeColor = $C.Muted
-$brand2.Dock = 'Right'; $brand2.AutoSize = $true; $brand2.TextAlign = 'MiddleRight'; $brand2.Padding = New-Object System.Windows.Forms.Padding(14, 7, 0, 0)
+$brand2.Dock = 'Right'; $brand2.AutoSize = $true; $brand2.TextAlign = 'MiddleRight'; $brand2.Padding = New-Object System.Windows.Forms.Padding(14, 4, 0, 0)
 $status.Controls.Add($brand2)
 $adminLbl = New-Object System.Windows.Forms.Label
-$adminLbl.Dock = 'Right'; $adminLbl.AutoSize = $true; $adminLbl.Padding = New-Object System.Windows.Forms.Padding(14, 7, 0, 0)
+$adminLbl.Dock = 'Right'; $adminLbl.AutoSize = $true; $adminLbl.TextAlign = 'MiddleRight'; $adminLbl.Padding = New-Object System.Windows.Forms.Padding(14, 4, 0, 0)
 $adminLbl.Font = New-Font 8.75; $adminLbl.UseMnemonic = $false
 if ($IsAdmin) { $adminLbl.Text = 'Admin mode - all tools available'; $adminLbl.ForeColor = $C.Muted }
 else { $adminLbl.Text = 'Limited mode (no admin) - some tools are skipped'; $adminLbl.ForeColor = $C.Warn }
@@ -338,13 +455,15 @@ function Update-StatusBar {
     }
 }
 
-# ---- top bar: logo, HALLOW TOOLKIT, then the page tabs
-$top = New-Object System.Windows.Forms.Panel
-$top.Dock = 'Top'; $top.Height = 56; $top.BackColor = $C.Nav
-$form.Controls.Add($top)
+# ---- v5.23: the icon bar - the toolkit's icon, then one button for each page (added last, so it takes the full height)
+$RailWidth = 64
+$rail = New-Object System.Windows.Forms.Panel
+$rail.Dock = 'Left'; $rail.Width = $RailWidth; $rail.BackColor = $C.Bg
+$rail.Add_Paint({ param($s, $e) $pen = New-Object System.Drawing.Pen($C.BarLine, 1); $e.Graphics.DrawLine($pen, ($s.Width - 1), 0, ($s.Width - 1), $s.Height); $pen.Dispose() })
+$form.Controls.Add($rail)
 
 $logo = New-Object System.Windows.Forms.PictureBox
-$logo.Size = New-Object System.Drawing.Size(28, 28); $logo.Location = New-Object System.Drawing.Point(20, 14); $logo.SizeMode = 'Zoom'
+$logo.Size = New-Object System.Drawing.Size(30, 30); $logo.Location = New-Object System.Drawing.Point(16, 12); $logo.SizeMode = 'Zoom'
 # the .ico holds PNG images: take the largest one straight from the file (Icon.ToBitmap can't read PNG entries)
 function Get-IcoImage([string]$Path) {
     try {
@@ -355,16 +474,8 @@ function Get-IcoImage([string]$Path) {
     } catch { $null }
 }
 if (Test-Path $iconPath) { $logo.Image = Get-IcoImage $iconPath }
-$top.Controls.Add($logo)
-$brand = New-Object System.Windows.Forms.Label
-$brand.Text = 'HALLOW'; $brand.Font = New-Font 13 'Bold'; $brand.ForeColor = $C.Accent
-$brand.Location = New-Object System.Drawing.Point(54, 15); $brand.AutoSize = $true
-$top.Controls.Add($brand)
-$brandSub = New-Object System.Windows.Forms.Label
-$brandSub.Text = 'TOOLKIT'; $brandSub.Font = New-Font 13; $brandSub.ForeColor = $C.Text; $brandSub.AutoSize = $true
-$top.Controls.Add($brandSub)
-$brandSub.Location = New-Object System.Drawing.Point(($brand.Right - 3), 15)
-$script:TabsLeft = $brandSub.Right + 18
+$logo.AccessibleName = $AppName
+$rail.Controls.Add($logo)
 
 $pages = [ordered]@{}
 $script:PageFlows = @{}
@@ -372,26 +483,32 @@ $navButtons = New-Object System.Collections.Generic.List[System.Windows.Forms.Bu
 $allButtons = New-Object System.Collections.Generic.List[System.Windows.Forms.Button]
 $script:CurrentPage = ''
 $script:MorePages = @()
-$script:TopRightReserve = 52   # v5.22: the Find button (HallowSearchPage.ps1)
 
-function New-TabButton([string]$Text, $Tag) {
+# the page's name under the mouse, right of its button ("Gaming (Ctrl+4)")
+$railTips = New-Object System.Windows.Forms.ToolTip
+function Get-RailTip($Button) {
+    if ($Button.Tag -eq '*more*') { return 'More pages' }
+    $i = $navButtons.IndexOf($Button)
+    "$($Button.Tag)$(if ($i -ge 0 -and $i -lt 9) { " (Ctrl+$($i + 1))" })"
+}
+function New-RailButton([string]$Text, $Tag) {
     $b = New-Object System.Windows.Forms.Button
-    $b.Text = $Text; $b.Tag = $Tag; $b.UseMnemonic = $false
-    $b.FlatStyle = 'Flat'; $b.FlatAppearance.BorderSize = 0; $b.FlatAppearance.MouseOverBackColor = $C.Nav; $b.FlatAppearance.MouseDownBackColor = $C.Nav
-    $b.BackColor = $C.Nav; $b.ForeColor = $C.Text; $b.Font = $script:TabFont; $b.TabStop = $false
-    $b.Size = New-Object System.Drawing.Size(([System.Windows.Forms.TextRenderer]::MeasureText($Text.ToUpper(), $script:TabFont).Width + 24), 56)
-    $b.Location = New-Object System.Drawing.Point(0, 0)
+    $b.Text = $Text; $b.Tag = $Tag; $b.UseMnemonic = $false; $b.AccessibleName = $Text; $b.AccessibleRole = 'PageTab'
+    $b.FlatStyle = 'Flat'; $b.FlatAppearance.BorderSize = 0; $b.FlatAppearance.MouseOverBackColor = $C.Bg; $b.FlatAppearance.MouseDownBackColor = $C.Bg
+    $b.BackColor = $C.Bg; $b.ForeColor = $C.Text; $b.Font = $script:RailFont; $b.TabStop = $false
+    $b.Size = New-Object System.Drawing.Size(46, 46); $b.Location = New-Object System.Drawing.Point(8, 54)
     $b.Cursor = [System.Windows.Forms.Cursors]::Hand
-    $b.Add_Paint($script:TabPaint)
-    $b.Add_MouseEnter({ $this.Invalidate() }); $b.Add_MouseLeave({ $this.Invalidate() })
-    $top.Controls.Add($b)
+    $b.Add_Paint($script:RailPaint)
+    $b.Add_MouseEnter({ $this.Invalidate(); $railTips.Show((Get-RailTip $this), $this, 54, [int](($this.Height - 20) / 2)) })
+    $b.Add_MouseLeave({ $this.Invalidate(); $railTips.Hide($this) })
+    $rail.Controls.Add($b)
     $b
 }
-# the menu behind MORE, in the toolkit's colours
+# the menu behind More, in the toolkit's colours
 Import-HallowType 'HallowMenuColors' @'
 using System.Drawing; using System.Windows.Forms;
 public class HallowMenuColors : ProfessionalColorTable {
-    public static Color Back = Color.FromArgb(36, 31, 46), Hot = Color.FromArgb(52, 44, 66), Edge = Color.FromArgb(58, 52, 70);
+    public static Color Back = Color.FromArgb(22, 25, 29), Hot = Color.FromArgb(31, 35, 41), Edge = Color.FromArgb(41, 46, 53);
     public HallowMenuColors() { UseSystemColors = false; }
     public override Color ToolStripDropDownBackground { get { return Back; } }
     public override Color ImageMarginGradientBegin { get { return Back; } }
@@ -406,9 +523,9 @@ public class HallowMenuColors : ProfessionalColorTable {
     public override Color SeparatorLight { get { return Back; } }
 }
 '@ @('System.Windows.Forms', 'System.Drawing')
-$moreTab = New-TabButton "More $([char]0x25BE)" '*more*'
-$moreTab.Visible = $false
-$moreTab.Add_Click({
+$moreBtn = New-RailButton 'More' '*more*'
+$moreBtn.Visible = $false
+$moreBtn.Add_Click({
     [HallowMenuColors]::Back = $C.Panel; [HallowMenuColors]::Hot = $C.PanelHi; [HallowMenuColors]::Edge = $C.Grid
     $m = New-Object System.Windows.Forms.ContextMenuStrip
     $r = New-Object System.Windows.Forms.ToolStripProfessionalRenderer((New-Object HallowMenuColors)); $r.RoundedEdges = $false; $m.Renderer = $r
@@ -418,36 +535,44 @@ $moreTab.Add_Click({
         $it.ForeColor = $(if ($p -eq $script:CurrentPage) { $C.Accent } else { $C.Text })
         $it.Add_Click({ Show-Page $this.Tag })
     }
-    $m.Add_Closed({ $moreTab.Invalidate() })
-    $m.Show($this, (New-Object System.Drawing.Point(4, ($this.Height - 2))))
+    $m.Add_Closed({ $moreBtn.Invalidate() })
+    $m.Add_Opened({ Set-RoundClip $this 14 })
+    $m.Show($this, (New-Object System.Drawing.Point(54, 0)))
 })
-# lays the tabs out left to right; the ones that don't fit go behind MORE (so nothing clips in a narrow window)
-function Update-TabLayout {
-    $x = $script:TabsLeft; $avail = $top.ClientSize.Width - 12 - $script:TopRightReserve   # v5.22: room for Find on the right
-    $script:MorePages = @()
-    $n = $navButtons.Count
+# lays the page buttons out top to bottom, the last page (Tools: theme, look, updates) at the bottom. A low window makes them smaller
+# and closer; at the smallest window they all still show, and only a screen lower than that puts the rest behind More.
+function Update-RailLayout {
+    $first = 54; $avail = $rail.ClientSize.Height - $first - 8; $n = $navButtons.Count
+    if (-not $n -or $avail -lt 80) { return }
+    $each = $avail / $n
+    $size = [int][math]::Floor([math]::Max(30, [math]::Min(46, $each - 2))); $gap = [int][math]::Floor([math]::Max(2, [math]::Min(6, $each - $size)))
+    $fit = [int][math]::Floor($avail / ($size + $gap)); $script:MorePages = @()
+    $y = $first; $x = [int](($RailWidth - 1 - 46) / 2)
     for ($i = 0; $i -lt $n; $i++) {
         $b = $navButtons[$i]
-        $need = $x + $b.Width + $(if ($i -lt $n - 1) { $moreTab.Width } else { 0 })
-        if (-not $script:MorePages.Count -and $need -le $avail) { $b.Left = $x; $b.Visible = $true; $x += $b.Width }
-        else { $b.Visible = $false; $script:MorePages += $b.Tag }
+        if ($fit -lt $n -and $i -ge $fit - 1) { $b.Visible = $false; $script:MorePages += $b.Tag; continue }
+        $b.SetBounds($x, $(if ($i -eq $n - 1) { $rail.ClientSize.Height - 8 - $size } else { $y }), 46, $size); $b.Visible = $true; $y += $size + $gap
     }
-    $moreTab.Left = $x; $moreTab.Visible = [bool]$script:MorePages.Count; $moreTab.Invalidate()
+    $moreBtn.SetBounds($x, $y, 46, $size); $moreBtn.Visible = [bool]$script:MorePages.Count; $moreBtn.Invalidate()
 }
-$top.Add_Resize({ Update-TabLayout })
+$rail.Add_Resize({ Update-RailLayout })
 
 function Show-Page([string]$Name) {
     foreach ($k in $pages.Keys) { $pages[$k].Visible = ($k -eq $Name) }
     $script:CurrentPage = $Name
-    foreach ($b in $navButtons) { $b.Invalidate() }; $moreTab.Invalidate()
+    foreach ($b in $navButtons) { $b.Invalidate() }; $moreBtn.Invalidate()
     if ($Name -eq 'Games' -and -not $script:GamesLoaded) { Update-GameList }
     if ($Name -eq 'Monitor') { [void]$form.BeginInvoke([Action]{ try { Update-Monitor } catch { } }) }
     if ($Name -eq 'Uninstall' -and -not $script:ProgramsLoading) { Update-ProgramList }
     if ($script:PageShowHooks -and $script:PageShowHooks.ContainsKey($Name)) { $h = $script:PageShowHooks[$Name]; $script:PageShowHooks.Remove($Name); & $h }
 }
 
-$script:NavIcons = @{}   # v5.19: tabs are text only (kept for the live light / dark switch)
-$PageIcons = @{}         # (page files still name an icon for their page; the text tabs don't draw it)
+# v5.23: the page's icon in the bar (the page files name their own where they add a page)
+$PageIcons = @{
+    'Tune-up' = 'wand-magic-sparkles'; 'Monitor' = 'gauge-high'; 'Health' = 'heart-pulse'; 'Gaming' = 'rocket'; 'Games' = 'gamepad'; 'Network' = 'wifi'
+    'Server' = 'server'; 'Storage' = 'hard-drive'; 'Uninstall' = 'trash-can'; 'Tweaks' = 'sliders'; 'Dev' = 'code'; 'Drivers' = 'microchip'
+    'Mic' = 'microphone'; 'Apps' = 'store'; 'Hallow' = 'layer-group'; 'System' = 'circle-info'; 'Tools' = 'screwdriver-wrench'
+}
 function Add-Page([string]$Name, [string]$Glyph, [string]$Subtitle) {
     $page = New-Object System.Windows.Forms.Panel
     $page.Dock = 'Fill'; $page.Visible = $false
@@ -471,10 +596,10 @@ function Add-Page([string]$Name, [string]$Glyph, [string]$Subtitle) {
     $head.Controls.Add($s)
     $pages[$Name] = $page; $script:PageFlows[$Name] = $flow
 
-    $nb = New-TabButton $Name $Name
+    $nb = New-RailButton $Name $Name
     $nb.Add_Click({ Show-Page $this.Tag })
     $navButtons.Add($nb)
-    Update-TabLayout
+    Update-RailLayout
     return $flow
 }
 
@@ -520,7 +645,7 @@ function Draw-Switch($g, [int]$X, [int]$Y, [bool]$On, [switch]$Pending, [bool]$E
     if ($Pending) { $pen = New-Object System.Drawing.Pen($C.Warn, 2); $g.DrawPath($pen, $path); $pen.Dispose() }
     $path.Dispose()
     $k = $H - 6; $kx = $(if ($On) { $X + $W - $k - 3 } else { $X + 3 })
-    $kb = New-Object System.Drawing.SolidBrush($(if ($On) { [System.Drawing.Color]::White } else { [System.Drawing.Color]::FromArgb(205, 202, 214) }))
+    $kb = New-Object System.Drawing.SolidBrush($(if ($On) { [System.Drawing.Color]::White } else { [System.Drawing.Color]::FromArgb(211, 214, 219) }))
     $g.FillEllipse($kb, $kx, ($Y + 3), $k, $k); $kb.Dispose()
     $g.SmoothingMode = $old
 }
@@ -536,12 +661,14 @@ $script:ToolPaint = {
     $prim = $script:PrimaryButtons.Contains($s)
     $hot = $s.Enabled -and $s.ClientRectangle.Contains($s.PointToClient([System.Windows.Forms.Cursor]::Position))
     $bg = if ($prim) { if ($hot) { $C.AccentFillHover } else { $C.AccentFill } } else { if ($hot) { $C.PanelHi } else { $C.Panel } }
-    # v5.19: a calm rounded card - panel colour, no border; hover lifts it to the lighter panel colour
+    # v5.19: a calm rounded card - panel colour, no border; hover lifts it to the lighter panel colour (v5.23: rounder)
+    $r = $(if ($h -ge 56) { 16 } else { 12 })
     $g.Clear($(if ($s.Parent) { $s.Parent.BackColor } else { $C.Bg }))
     $g.SmoothingMode = 'AntiAlias'
-    $rp = New-RoundPath 0 0 ($w - 1) ($h - 1) 8
+    $rp = New-RoundPath 0 0 ($w - 1) ($h - 1) $r
     $br = New-Object System.Drawing.SolidBrush($bg); $g.FillPath($br, $rp); $br.Dispose()
-    if ($script:FlashControl -eq $s) { $rp2 = New-RoundPath 1 1 ($w - 3) ($h - 3) 7; $pen = New-Object System.Drawing.Pen($C.Accent, 2); $g.DrawPath($pen, $rp2); $pen.Dispose(); $rp2.Dispose() }   # v5.22: found with Find
+    if ($script:FlashControl -eq $s) { Draw-Ring $g 1 $w $h $r $C.Accent 2 }   # v5.22: found with Find
+    elseif (Test-FocusCue $s) { Draw-Ring $g 2 $w $h $r $(if ($prim) { $C.AccentText } else { $C.Text }) 1.5 }   # v5.23: the keyboard's place
     $rp.Dispose(); $g.SmoothingMode = 'Default'
     $x = 14
     if ($s.Image) {
@@ -759,7 +886,7 @@ function Add-Tile($Flow, [string]$Key, [string]$Title) {
     $fill = New-Object System.Windows.Forms.Panel
     $fill.Location = New-Object System.Drawing.Point(0, 0); $fill.Size = New-Object System.Drawing.Size(0, 6); $fill.BackColor = $C.AccentFill
     $bar.Controls.Add($fill)
-    $p.Controls.AddRange(@($t, $v, $sub, $bar))
+    $p.Controls.AddRange(@($t, $v, $sub, $bar)); Set-RoundCard $p; Set-RoundClip $bar 3
     $Flow.Controls.Add($p)
     $tiles[$Key] = @{ Value = $v; Sub = $sub; Fill = $fill }
 }
@@ -1374,15 +1501,15 @@ $curAccent = $(if ($ThemeAccents.Contains("$($ts.Theme)") -or "$($ts.Theme)" -eq
 $curBase = $(if ($ThemeBases.Contains("$($ts.ThemeBase)")) { "$($ts.ThemeBase)" } else { 'Hallow' })
 $keys = @($ThemeAccents.Keys)
 foreach ($k in $keys) {
-    Add-Swatch $f $k $ThemeAccents[$k].Accent (RGB 20 12 4) (RGB 30 26 38) ($k -eq $curAccent) ([scriptblock]::Create("Set-Theme 'Theme' '$k'")) $false | Out-Null
+    Add-Swatch $f $k $ThemeAccents[$k].Accent (RGB 20 12 4) (RGB 22 24 28) ($k -eq $curAccent) ([scriptblock]::Create("Set-Theme 'Theme' '$k'")) $false | Out-Null
 }
 $shHex = Get-HallowAccentHex
 $shCol = $(if ($shHex) { ConvertFrom-HexColor $shHex } else { $ThemeAccents['Orange'].Accent })
-Add-Swatch $f 'Hallow accent' $shCol $(if ((0.299 * $shCol.R + 0.587 * $shCol.G + 0.114 * $shCol.B) -lt 140) { RGB 255 255 255 } else { RGB 20 12 4 }) (RGB 30 26 38) ('Shared' -eq $curAccent) { if (-not (Get-HallowAccentHex)) { Log 'Pick a Hallow accent on the Hallow tab first.'; return }; Set-Theme 'Theme' 'Shared' } $true | Out-Null
+Add-Swatch $f 'Hallow accent' $shCol $(if ((0.299 * $shCol.R + 0.587 * $shCol.G + 0.114 * $shCol.B) -lt 140) { RGB 255 255 255 } else { RGB 20 12 4 }) (RGB 22 24 28) ('Shared' -eq $curAccent) { if (-not (Get-HallowAccentHex)) { Log 'Pick a Hallow accent on the Hallow tab first.'; return }; Set-Theme 'Theme' 'Shared' } $true | Out-Null
 $keys = @($ThemeBases.Keys)
 foreach ($k in $keys) {
     $label = @{ 'Hallow' = 'Hallow dark'; 'Graphite' = 'Graphite'; 'Navy' = 'Navy'; 'OLED' = 'OLED black' }[$k]
-    Add-Swatch $f $label $ThemeBases[$k].Bg (RGB 236 232 244) $(if ($k -eq $curBase) { $ta.Accent } else { $ThemeBases[$k].PanelHi }) ($k -eq $curBase) ([scriptblock]::Create("Set-Theme 'ThemeBase' '$k'")) ($k -eq $keys[-1]) | Out-Null
+    Add-Swatch $f $label $ThemeBases[$k].Bg (RGB 236 238 241) $(if ($k -eq $curBase) { $ta.Accent } else { $ThemeBases[$k].PanelHi }) ($k -eq $curBase) ([scriptblock]::Create("Set-Theme 'ThemeBase' '$k'")) ($k -eq $keys[-1]) | Out-Null
 }
 (Add-Note $f 'Top row: accent colour for buttons, icons and highlights (Hallow accent = the colour shared by all Hallow apps, picked on the Hallow tab). Second row: background in dark mode. Your pick is kept across updates and goes along with Share your setup.').Height = 36
 # v5.16: Look - follow the Hallow light / dark switch (Hallow tab), or always light / always dark for the toolkit
@@ -1492,6 +1619,7 @@ foreach ($l in $launchers) {
 . (Join-Path $PSScriptRoot 'HallowTerminalPage.ps1')   # v5.18: Hallow Terminal - the Hallow look for Windows Terminal (Hallow)
 . (Join-Path $PSScriptRoot 'HallowGamerToolsPage.ps1')   # v5.14: input + screen tests (Tools), ping graph + route, DNS undo (Network), refresh rate, shader caches, gaming settings (Gaming), verify files (Games)
 . (Join-Path $PSScriptRoot 'HallowSearchPage.ps1')   # v5.22: Find a tool (Ctrl+F) and tab shortcuts - after every page is built
+Set-RoundLook $form   # v5.23: round corners on every list, field and small button of the finished pages
 
 # ---- v5.16: light / dark applied live. Every control's colours are swapped palette value for palette value
 # (fills map to fills, text to text), icons are redrawn in the new colour, owner-drawn parts read $C when they paint.
@@ -1539,7 +1667,6 @@ function Update-ToolkitLook([switch]$Force) {
     $form.SuspendLayout()
     try {
         & $walk $form
-        foreach ($k in @($script:NavIcons.Keys)) { $script:NavIcons[$k] = @((& $mapI $script:NavIcons[$k][0]), (& $mapI $script:NavIcons[$k][1])) }
         foreach ($k in @($new.Keys)) { $C[$k] = $new[$k] }
         $script:LookLight = $light
         Set-DarkChrome $form -Live
@@ -1559,7 +1686,7 @@ $form.Add_Shown({
     Set-DarkChrome $form
     if (-not $pages.Contains($StartPage)) { $StartPage = 'Tune-up' }
     Show-Page $StartPage
-    Log "$AppName v$AppVersion ready. Start with Quick Clean-up, or explore the tabs along the top."
+    Log "$AppName v$AppVersion ready. Start with Quick Clean-up, or explore the pages in the bar on the left."
     [void]$script:AfterShown.Insert(0, { Update-AppList })
     [void]$script:AfterShown.Add({ Show-CrashNotice })
     $t = New-Object System.Windows.Forms.Timer; $t.Interval = 30
@@ -1576,7 +1703,7 @@ $form.Add_Resize({ $h = $(if ($form.ClientSize.Height -lt 720) { 140 } else { 18
 if ($env:HALLOW_SNAP) {
     $script:AfterShown.Clear()
     $form.ShowInTaskbar = $false; $form.StartPosition = 'Manual'; $form.Location = New-Object System.Drawing.Point(-32000, -32000)
-    if ($env:HALLOW_SNAP_SIZE -match '^(\d+)x(\d+)$') { $form.Size = New-Object System.Drawing.Size([int]$Matches[1], [int]$Matches[2]) }   # v5.19: e.g. 1000x680 (the smallest window)
+    if ($env:HALLOW_SNAP_SIZE -match '^(\d+)x(\d+)$') { $form.Size = New-Object System.Drawing.Size([int]$Matches[1], [int]$Matches[2]) }   # v5.19: e.g. 1040x680 (the smallest window)
     $form.Show(); Set-DarkChrome $form; [System.Windows.Forms.Application]::DoEvents()
     New-Item -ItemType Directory -Force $env:HALLOW_SNAP | Out-Null
     $snapRounds = @('')

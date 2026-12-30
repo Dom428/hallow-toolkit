@@ -9,6 +9,12 @@ HOW TO INSTALL
 If Windows shows "Windows protected your PC", click "More info" > "Run anyway".
 It's plain PowerShell - you can open any .ps1 file in Notepad to see exactly what it does.
 
+WHAT'S NEW IN 5.23
+- A new look: neutral black or clean white, rounder corners, the pages as icons in a slim bar on
+  the left (hover for the name). All 17 pages show at once, so nothing hides behind a More menu.
+  Find (Ctrl+F) is at the top right of the page. Your theme, accent and light / dark choice stay
+  as they were, and every tool works as before.
+
 WHAT'S NEW IN 5.22
 - Every Hallow app on the Hallow tab. Under the nine big cards, "More Hallow apps" lists the
   rest of the family - Browser, VPN, Torrents, Tasks, Email, Messages, Files, Find, Capture,

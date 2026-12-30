@@ -44,6 +44,7 @@
 | **5.20** | The Apps page shows the app catalogue again; Hallow's own wording on everyday screens (5.20.1) |
 | **5.21** | Hallow Terminal polish: Hallow PowerShell (Admin) profile (elevate), accent tab colour, acrylic off by default (a switch), admin marker in PowerShell and Command Prompt; `hallow apps` (counts only), `hallow logs <app>`, `hallow nas`; Use in my PowerShell (one marked line in your own profile, after you say Yes; PowerShell 7 too); Remove profiles takes it all out |
 | **5.22** | Every Hallow app on the Hallow tab (More Hallow apps: installed first, All / On this PC, Open / Install / Update / GitHub; update check asks only about installed ones); Check links for the whole family (gentle for apps you open when needed); Find a tool (Ctrl+F / Ctrl+K, goes there without running anything); Ctrl+1-9 and Ctrl+PageUp / PageDown for tabs; Hallow Shield in Firefox, Opera GX and Vivaldi; `hallow` knows every app; Shield card buttons no longer cut off |
+| **5.23** | A new look (Graphite): neutral black or clean white, rounder corners, the 17 pages as icons in a slim bar on the left (hover for the name); buttons, cards, lists and fields rounded, a visible keyboard focus. Look only: settings, theme.json and the accent are written as before |
 
 ## Next
 

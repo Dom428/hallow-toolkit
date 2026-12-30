@@ -133,7 +133,7 @@ $miStartup.Add_Click({ Set-TrayAtStartup $miStartup.Checked })
 $miExit = $menu.Items.Add('Exit tray app')
 $miExit.Add_Click({ Restore-RulePower; Stop-Balance; $timer.Stop(); $dashTimer.Stop(); if ($script:Dash) { try { $script:Dash.Stop() } catch { } }; $icon.Visible = $false; if ($hotkey) { $hotkey.Dispose() }; if ($audioKey) { $audioKey.Dispose() }; [System.Windows.Forms.Application]::Exit() })
 if (Test-IconFont) {
-    $ic = [System.Drawing.Color]::FromArgb(70, 60, 90)
+    $ic = [System.Drawing.Color]::FromArgb(75, 81, 91)
     foreach ($pair in @(@($miOpen, 'screwdriver-wrench'), @($miMon, 'gauge-high'), @($miServer, 'server'), @($miClean, 'broom'), @($miSession, 'rocket'), @($miPreGame, 'clipboard-check'), @($miAudio, 'volume-high'), @($miTimer, 'moon'), @($miExit, 'power-off'))) {
         $pair[0].Image = Get-Icon $pair[1] $ic 16
     }

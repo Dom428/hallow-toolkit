@@ -11,7 +11,7 @@
 function New-GtWindow([string]$Title, [int]$W, [int]$H) {
     $win = New-Object System.Windows.Forms.Form
     $win.Text = $Title; $win.Size = New-Object System.Drawing.Size($W, $H); $win.StartPosition = 'CenterParent'
-    $win.BackColor = $C.Bg; $win.ForeColor = $C.Text; $win.Font = New-Font 10; $win.FormBorderStyle = 'FixedDialog'; $win.MaximizeBox = $false
+    $win.BackColor = $C.Bg; $win.ForeColor = $C.Text; $win.Font = New-Font 10; $win.FormBorderStyle = 'FixedDialog'; $win.MaximizeBox = $false; $win.Add_HandleCreated({ Set-DarkChrome $this })
     if ($form.Icon) { $win.Icon = $form.Icon }
     $win
 }
@@ -26,7 +26,7 @@ function New-GtLink($Parent, [string]$Text, [int]$X, [int]$Y, [scriptblock]$Clic
     $l.Text = $Text; $l.AutoSize = $false; $l.Size = New-Object System.Drawing.Size(110, 30); $l.Location = New-Object System.Drawing.Point($X, $Y)
     $l.TextAlign = 'MiddleCenter'; $l.BackColor = $C.Panel; $l.ForeColor = $C.Text; $l.Cursor = [System.Windows.Forms.Cursors]::Hand; $l.Font = New-Font 9.5
     $l.Add_Click($Click); $l.Add_MouseEnter({ $this.BackColor = $C.PanelHi }); $l.Add_MouseLeave({ $this.BackColor = $C.Panel })
-    $Parent.Controls.Add($l); $l
+    $Parent.Controls.Add($l); Set-RoundClip $l 12; $l
 }
 function Get-ToolkitScreen { [System.Windows.Forms.Screen]::FromControl($form) }
 function Get-ScreenHz($Screen) {
@@ -136,7 +136,7 @@ function Draw-KeyboardTest($g, $Keys, $Down, $Seen, [int]$MaxDown) {
     foreach ($k in $Keys) {
         $r = New-Object System.Drawing.RectangleF([float]($ox + $k.X * $u + 2), [float]($oy + $k.Y * $u + 2), [float]($k.W * $u - 4), [float]($k.H * $u - 4))
         $isDown = $Down.Contains($k.Vk); $isSeen = $Seen.Contains($k.Vk)   # (PowerShell names ignore case: not $down / $seen)
-        $path = New-RoundPath $r.X $r.Y $r.Width $r.Height 6
+        $path = New-RoundPath $r.X $r.Y $r.Width $r.Height 9
         $g.FillPath($(if ($isDown) { $bAcc } elseif ($isSeen) { $bSeen } else { $bPanel }), $path); $path.Dispose()
         $g.DrawString($k.Label, $fK, $(if ($isDown) { $bOnAcc } elseif ($isSeen) { $bText } else { $bMuted }), $r, $sf)
     }
@@ -252,7 +252,7 @@ function Show-PingGraph {
         [System.Windows.Forms.TextRenderer]::DrawText($e.Graphics, $e.Header.Text, (New-Font 8.5 'Bold'), (New-Object System.Drawing.Rectangle(($e.Bounds.X + 6), $e.Bounds.Y, $e.Bounds.Width, $e.Bounds.Height)), $C.Muted, 'VerticalCenter, Left') })
     $hops.Add_DrawItem({ param($s, $e) $e.DrawDefault = $true }); $hops.Add_DrawSubItem({ param($s, $e) $e.DrawDefault = $true })
     $canvas = New-GtCanvas $win
-    $win.Controls.Add($hops); $win.Controls.Add($top); $canvas.BringToFront()
+    $win.Controls.Add($hops); $win.Controls.Add($top); $canvas.BringToFront(); Set-RoundLook $top
     $st = @{ Samples = New-Object System.Collections.Generic.List[double]; Task = $null; Ping = (New-Object System.Net.NetworkInformation.Ping); Host = ''; Running = $false; Route = $null; RouteShown = 0 }
     $win.Tag = $st
     $canvas.Add_Paint({ param($s, $e) $st = $s.FindForm().Tag; Draw-PingGraph $e.Graphics $s.Width $s.Height $st.Samples $st.Host })
@@ -341,7 +341,7 @@ Add-Tool $f 'Advanced display settings' 'Windows Settings page' { Start-Process 
 function Show-KeepDisplayDialog([string]$New, [string]$Old, [int]$Seconds = 15) {
     $d = New-Object System.Windows.Forms.Form
     $d.Text = 'Keep these display settings?'; $d.Size = New-Object System.Drawing.Size(460, 190); $d.StartPosition = 'CenterScreen'; $d.TopMost = $true
-    $d.BackColor = $C.Bg; $d.ForeColor = $C.Text; $d.Font = New-Font 10; $d.FormBorderStyle = 'FixedDialog'; $d.MaximizeBox = $false; $d.MinimizeBox = $false
+    $d.BackColor = $C.Bg; $d.ForeColor = $C.Text; $d.Font = New-Font 10; $d.FormBorderStyle = 'FixedDialog'; $d.MaximizeBox = $false; $d.MinimizeBox = $false; $d.Add_HandleCreated({ Set-DarkChrome $this })
     if ($form.Icon) { $d.Icon = $form.Icon }
     $l = New-Object System.Windows.Forms.Label; $l.AutoSize = $false; $l.Size = New-Object System.Drawing.Size(420, 60); $l.Location = New-Object System.Drawing.Point(16, 14)
     $d.Tag = @{ Left = $Seconds; Label = $l; Old = $Old; New = $New }
@@ -350,6 +350,7 @@ function Show-KeepDisplayDialog([string]$New, [string]$Old, [int]$Seconds = 15) 
     $keep = New-Object System.Windows.Forms.Button; $keep.Text = 'Keep'; $keep.DialogResult = 'OK'; $keep.Location = New-Object System.Drawing.Point(206, 98); $keep.Size = New-Object System.Drawing.Size(110, 32)
     $back = New-Object System.Windows.Forms.Button; $back.Text = 'Go back'; $back.DialogResult = 'Cancel'; $back.Location = New-Object System.Drawing.Point(324, 98); $back.Size = New-Object System.Drawing.Size(110, 32)
     foreach ($b in $keep, $back) { $b.FlatStyle = 'Flat'; $b.FlatAppearance.BorderColor = $C.Grid; $b.BackColor = $C.Panel; $b.ForeColor = $C.Text; $d.Controls.Add($b) }
+    Set-RoundLook $d
     $d.AcceptButton = $back; $d.CancelButton = $back   # Enter / Esc = go back; keeping needs a click on Keep
     $t = New-Object System.Windows.Forms.Timer; $t.Interval = 1000
     $t.Add_Tick({ $s = $d.Tag; $s.Left--; $s.Label.Text = "The screen now runs at $($s.New). Keep it?`nGoing back to $($s.Old) in $($s.Left) seconds."; if ($s.Left -le 0) { $this.Stop(); $d.DialogResult = 'Cancel'; $d.Close() } })

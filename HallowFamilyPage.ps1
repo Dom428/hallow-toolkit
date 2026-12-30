@@ -14,7 +14,7 @@ $script:FamilyCardPaint = {
     param($s, $e)
     $g = $e.Graphics
     $g.Clear($(if ($s.Parent) { $s.Parent.BackColor } else { $C.Bg })); $g.SmoothingMode = 'AntiAlias'
-    $rp = New-RoundPath 0 0 ($s.Width - 1) ($s.Height - 1) 10
+    $rp = New-RoundPath 0 0 ($s.Width - 1) ($s.Height - 1) 16
     $br = New-Object System.Drawing.SolidBrush($C.Panel); $g.FillPath($br, $rp); $br.Dispose()
     $rp.Dispose(); $g.SmoothingMode = 'Default'
 }
@@ -84,7 +84,7 @@ $script:FamilyRowPaint = {
     param($s, $e)
     $g = $e.Graphics
     $g.Clear($(if ($s.Parent) { $s.Parent.BackColor } else { $C.Bg })); $g.SmoothingMode = 'AntiAlias'
-    $rp = New-RoundPath 0 0 ($s.Width - 1) ($s.Height - 1) 8
+    $rp = New-RoundPath 0 0 ($s.Width - 1) ($s.Height - 1) 12
     $br = New-Object System.Drawing.SolidBrush($C.Panel); $g.FillPath($br, $rp); $br.Dispose()
     $rp.Dispose(); $g.SmoothingMode = 'Default'
 }

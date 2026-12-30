@@ -530,7 +530,7 @@ function Get-LightTextAccent([System.Drawing.Color]$Accent, [double]$Min = 4.5, 
 }
 # text on a filled accent button: whichever of dark text / white reads better
 function Get-AccentFillText([System.Drawing.Color]$Accent) {
-    $dark = [System.Drawing.Color]::FromArgb(0x1E, 0x1A, 0x26); $white = [System.Drawing.Color]::White
+    $dark = [System.Drawing.Color]::FromArgb(0x16, 0x18, 0x1C); $white = [System.Drawing.Color]::White
     if ((Get-ContrastRatio $Accent $dark) -ge (Get-ContrastRatio $Accent $white)) { $dark } else { $white }
 }
 

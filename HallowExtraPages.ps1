@@ -10,14 +10,15 @@ $GridInk = $C.Grid
 function Show-Chooser([string]$Title, [string[]]$Items, [string]$Button = 'OK') {
     $d = New-Object System.Windows.Forms.Form
     $d.Text = $Title; $d.Size = New-Object System.Drawing.Size(560, 420); $d.StartPosition = 'CenterParent'
-    $d.BackColor = $C.Bg; $d.ForeColor = $C.Text; $d.Font = New-Font 10; $d.FormBorderStyle = 'FixedDialog'; $d.MaximizeBox = $false; $d.MinimizeBox = $false
+    $d.BackColor = $C.Bg; $d.ForeColor = $C.Text; $d.Font = New-Font 10; $d.FormBorderStyle = 'FixedDialog'; $d.MaximizeBox = $false; $d.MinimizeBox = $false; $d.Add_HandleCreated({ Set-DarkChrome $this })
     $lb = New-Object System.Windows.Forms.CheckedListBox
     $lb.Dock = 'Fill'; $lb.BackColor = $C.Panel; $lb.ForeColor = $C.Text; $lb.BorderStyle = 'None'; $lb.CheckOnClick = $true
     foreach ($i in $Items) { [void]$lb.Items.Add($i) }
     $ok = New-Object System.Windows.Forms.Button
     $ok.Text = $Button; $ok.Dock = 'Bottom'; $ok.Height = 40; $ok.FlatStyle = 'Flat'; $ok.BackColor = $C.AccentFill; $ok.ForeColor = $C.AccentText
     $ok.DialogResult = 'OK'
-    $d.Controls.Add($lb); $d.Controls.Add($ok); $d.AcceptButton = $ok
+    $d.Controls.Add($lb); $d.Controls.Add($ok); $d.AcceptButton = $ok; $ok.Add_Paint($script:RoundPaint)
+    $d.Padding = New-Object System.Windows.Forms.Padding(14); $gapB = New-Object System.Windows.Forms.Panel; $gapB.Dock = 'Bottom'; $gapB.Height = 12; $d.Controls.Add($gapB); $gapB.SendToBack(); $ok.SendToBack(); Set-RoundClip $lb 6
     if ($d.ShowDialog($form) -eq 'OK') { @($lb.CheckedItems | ForEach-Object { [string]$_ }) } else { @() }
 }
 
@@ -78,7 +79,7 @@ function Show-SessionChart($Sum) {
     $xs = @($s.Samples | ForEach-Object { ([datetime]$_.t - $t0).TotalMinutes })
     $w = New-Object System.Windows.Forms.Form
     $w.Text = "$($s.Game) - session $('{0:yyyy-MM-dd HH:mm}' -f $t0)"; $w.Size = New-Object System.Drawing.Size(1000, 700)
-    $w.StartPosition = 'CenterParent'; $w.BackColor = $C.Bg; $w.ForeColor = $C.Text; $w.Font = New-Font 10
+    $w.StartPosition = 'CenterParent'; $w.BackColor = $C.Bg; $w.ForeColor = $C.Text; $w.Font = New-Font 10; $w.Add_HandleCreated({ Set-DarkChrome $this })
     if ($form.Icon) { $w.Icon = $form.Icon }
     $tl = New-Object System.Windows.Forms.TableLayoutPanel
     $tl.Dock = 'Fill'; $tl.RowCount = 3; $tl.ColumnCount = 1; $tl.Padding = New-Object System.Windows.Forms.Padding(12)
@@ -236,7 +237,7 @@ Add-Section $f 'Visual'
 function Show-DiskMap([string]$Root) {
     $w = New-Object System.Windows.Forms.Form
     $w.Text = "Disk map - $Root"; $w.Size = New-Object System.Drawing.Size(1150, 780); $w.StartPosition = 'CenterParent'
-    $w.BackColor = $C.Bg; $w.ForeColor = $C.Text; $w.Font = New-Font 10
+    $w.BackColor = $C.Bg; $w.ForeColor = $C.Text; $w.Font = New-Font 10; $w.Add_HandleCreated({ Set-DarkChrome $this })
     if ($form.Icon) { $w.Icon = $form.Icon }
     $top = New-Object System.Windows.Forms.Panel; $top.Dock = 'Top'; $top.Height = 46
     $up = New-Object System.Windows.Forms.Button
@@ -244,7 +245,7 @@ function Show-DiskMap([string]$Root) {
     $up.FlatStyle = 'Flat'; $up.BackColor = $C.Panel; $up.ForeColor = $C.Text; $up.FlatAppearance.BorderSize = 0
     $lbl = New-Object System.Windows.Forms.Label
     $lbl.AutoSize = $true; $lbl.Location = New-Object System.Drawing.Point(92, 13); $lbl.Text = "Scanning $Root ... (big drives take a minute)"; $lbl.UseMnemonic = $false
-    $top.Controls.AddRange(@($up, $lbl))
+    $top.Controls.AddRange(@($up, $lbl)); $up.Add_Paint($script:RoundPaint)
     $canvas = New-Object System.Windows.Forms.PictureBox; $canvas.Dock = 'Fill'; $canvas.BackColor = $C.Bg
     $w.Controls.Add($canvas); $w.Controls.Add($top)
     $tip = New-Object System.Windows.Forms.ToolTip
@@ -342,7 +343,7 @@ $script:TweakPaint = {
     $tc = $(if ($s.Tag.Admin -and -not $IsAdmin) { $C.Muted } else { $C.Text })
     [System.Windows.Forms.TextRenderer]::DrawText($g, $s.Text, $script:TweakFont, (New-Object System.Drawing.Rectangle($tx, 0, $tw, $s.Height)), $tc, $flags)
     if ($pending) { [System.Windows.Forms.TextRenderer]::DrawText($g, 'not applied', $script:TweakFont, (New-Object System.Drawing.Rectangle(($s.Width - 76), 0, 76, $s.Height)), $C.Warn, $flags) }
-    if ($s.Focused -and $s.ShowFocusCues) { [System.Windows.Forms.ControlPaint]::DrawFocusRectangle($g, (New-Object System.Drawing.Rectangle(0, 0, $s.Width, $s.Height))) }
+    if (Test-FocusCue $s) { $g.SmoothingMode = 'AntiAlias'; Draw-Ring $g 0 $s.Width $s.Height 10 $C.Text 1.5; $g.SmoothingMode = 'Default' }
 }
 $lastGroup = ''
 foreach ($t in $Tweaks) {

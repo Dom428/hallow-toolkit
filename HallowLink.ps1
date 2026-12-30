@@ -246,16 +246,16 @@ function Get-DashboardHtml($State) {
     @"
 <!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta http-equiv='refresh' content='15'>
 <meta name='robots' content='noindex'><title>$(& $e $env:COMPUTERNAME) - Hallow</title><style>
-body{background:#16121c;color:#ece8f4;font-family:Segoe UI,system-ui,sans-serif;margin:0;padding:16px}
-h1{color:#f07820;font-size:22px;margin:0 0 2px}.m{color:#8f88a0;font-size:13px}h2{font-size:13px;color:#a98be0;text-transform:uppercase;margin:20px 0 8px}
-*{box-sizing:border-box}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}.t{background:#241e2e;border-radius:6px;padding:10px;min-width:0}
-.l{color:#8f88a0;font-size:12px}.v{font-size:18px;font-weight:600;margin-top:2px;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse}
-td{padding:7px 8px;border-bottom:1px solid #2c2538;font-size:14px}.good{color:#6ed28c}.warn{color:#f0be5a}.bad{color:#f05a5a}
-.mx{text-align:right;white-space:nowrap}.b{display:inline-block;min-width:38px;padding:8px 10px;margin-left:6px;border-radius:6px;background:#2f2740;color:#ece8f4;text-decoration:none;text-align:center;font-weight:600}
-.np{background:#241e2e;border-radius:6px;padding:10px 12px;margin-bottom:8px}.nt{font-weight:600;font-size:15px;overflow-wrap:anywhere}.nb{margin-top:8px}.nb .b{margin:0 6px 0 0}
-.pl{margin-top:8px}.pf{margin-top:4px}.pf .b{margin:0 6px 6px 0}.b.cur{background:#a98be0;color:#16121c}
-.rm{background:#241e2e;border-left:3px solid #f07820;border-radius:6px;padding:10px 12px;margin-top:12px;font-size:14px;line-height:1.4}.rm b{color:#f07820}
-.b.w{min-width:64px}.b.on{background:#f05a5a;color:#16121c}.p{display:inline-block;width:46px;text-align:center}.ps{margin-top:10px}.ps .b{margin:0 6px 6px 0;background:#f07820;color:#16121c}
+body{background:#0f1114;color:#eceef1;font-family:Segoe UI,system-ui,sans-serif;margin:0;padding:16px}
+h1{font-size:22px;margin:0 0 2px}.m{color:#8f959f;font-size:13px}h2{font-size:13px;color:#8f959f;text-transform:uppercase;margin:20px 0 8px}
+*{box-sizing:border-box}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}.t{background:#16191d;border-radius:16px;padding:12px;min-width:0}
+.l{color:#8f959f;font-size:12px}.v{font-size:18px;font-weight:600;margin-top:2px;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse}
+td{padding:7px 8px;border-bottom:1px solid #292e35;font-size:14px}.good{color:#6ed28c}.warn{color:#f0be5a}.bad{color:#f05a5a}
+.mx{text-align:right;white-space:nowrap}.b{display:inline-block;min-width:38px;padding:8px 10px;margin-left:6px;border-radius:12px;background:#1f2329;color:#eceef1;text-decoration:none;text-align:center;font-weight:600}
+.np{background:#16191d;border-radius:16px;padding:12px 14px;margin-bottom:8px}.nt{font-weight:600;font-size:15px;overflow-wrap:anywhere}.nb{margin-top:8px}.nb .b{margin:0 6px 0 0}
+.pl{margin-top:8px}.pf{margin-top:4px}.pf .b{margin:0 6px 6px 0}.b.cur{background:#eceef1;color:#0f1114}
+.rm{background:#16191d;border-left:3px solid #f07820;border-radius:16px;padding:12px 14px;margin-top:12px;font-size:14px;line-height:1.4}.rm b{color:#f07820}
+.b.w{min-width:64px}.b.on{background:#f05a5a;color:#0f1114}.p{display:inline-block;width:46px;text-align:center}.ps{margin-top:10px}.ps .b{margin:0 6px 6px 0;background:#f07820;color:#0f1114}
 </style></head><body><h1>HALLOW</h1><div class='m'>$(& $e $env:COMPUTERNAME) - updated $(Get-Date -Format 'HH:mm:ss') - refreshes every 15 s</div>$remoteHtml
 <h2>Now</h2><div class='g'>$($tiles -join '')</div>$mixHtml$gamesHtml<h2>Servers</h2><table>$($srv -join '')</table><h2>Drives</h2><table>$($rows -join '')</table>
 </body></html>
